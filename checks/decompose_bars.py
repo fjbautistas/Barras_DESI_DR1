@@ -3,7 +3,7 @@
 measure_bars.py, whose isophotes give the starting values.
 
 Usage:
-    python scripts/decompose_bars.py --sample outputs/sample/common_valeria.parquet \\
+    python checks/decompose_bars.py --sample outputs/sample/common_valeria.parquet \\
         --bars outputs/bars/bars_common_desi.parquet --output outputs/bars/decomp.parquet \\
         --targetid 39627884146461249
 """

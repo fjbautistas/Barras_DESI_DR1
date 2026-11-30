@@ -27,8 +27,11 @@ alike: with S4G orientations it gives the same deprojection in both bands.
 The galaxy must be at the centre of the image, which must be sky-dominated
 at its edges.
 """
+from pathlib import Path
+
 import numpy as np
 from astropy.io import fits
+from astropy.table import Table
 from astropy.wcs import WCS
 
 from src import bar, cutout, fourier, isophotes, size
@@ -64,8 +67,10 @@ def deproject(length, dphi, eps_disc):
     return length * np.hypot(np.cos(np.radians(dphi)), np.sin(np.radians(dphi)) / (1 - eps_disc))
 
 
-def measure_image(img, pixscale, z=None, a_min=A_MIN, iso_path=None):
-    """Bar of the galaxy at the centre of img (2D array, one band, linear flux)."""
+def measure_image(img, pixscale, z=None, a_min=A_MIN, iso_path=None, reuse_iso=False):
+    """Bar of the galaxy at the centre of img (2D array, one band, linear flux).
+    The isophotes are written to iso_path; with reuse_iso they are read from there if the file
+    exists (the fit is 99 % of the time: re-measuring after a change downstream takes seconds)."""
     img = np.asarray(img, dtype=float)
     sky, sky_std, mask, galaxy = isophotes.sky_and_mask(img)
     img = img - sky
@@ -73,9 +78,12 @@ def measure_image(img, pixscale, z=None, a_min=A_MIN, iso_path=None):
     yy, xx = np.nonzero(galaxy)
     r_gal = np.hypot(xx - x0, yy - y0).max()
 
-    t = isophotes.fit_isophotes(img, mask, x0, y0, maxsma=r_gal)
-    if iso_path:
-        t.write(iso_path, overwrite=True)
+    if reuse_iso and iso_path and Path(iso_path).exists():
+        t = Table.read(iso_path)
+    else:
+        t = isophotes.fit_isophotes(img, mask, x0, y0, maxsma=r_gal)
+        if iso_path:
+            t.write(iso_path, overwrite=True)
     a, eps, pa = bar.profiles(t, pixscale)
     scale = bar.kpc_per_arcsec(z) if z is not None else np.nan
     a_min = np.fmax(a_min, R_MIN_KPC / scale)  # without z, scale is NaN and fmax keeps a_min
@@ -125,11 +133,11 @@ def combine_bands(r, z):
             "flag_incl": np.degrees(np.arccos(1 - r["eps_disc"])) > I_MAX}
 
 
-def measure_galaxy(row, cut_dir, survey="desi", a_min=A_MIN, band="r"):
+def measure_galaxy(row, cut_dir, survey="desi", a_min=A_MIN, band="r", reuse_iso=False):
     """Bar of one row of a sample (TARGETID, RA, DEC, Z, SHAPE_R; Z may be NaN): Legacy cutout, then measure."""
     name, z = str(row.TARGETID), (row.Z if np.isfinite(row.Z) else None)
-    size = int(cutout.cutout_size(row.SHAPE_R, survey))
-    paths = cutout.download(row.RA, row.DEC, size, cut_dir, name, survey, band)
+    cut_px = int(cutout.cutout_size(row.SHAPE_R, survey))
+    paths = cutout.download(row.RA, row.DEC, cut_px, cut_dir, name, survey, band)
     out = measure_image(fits.getdata(paths["fits"]), cutout.pixscale(survey), z, a_min,
-                        iso_path=cut_dir / f"{name}_{survey}_{band}_iso.ecsv")
+                        iso_path=Path(cut_dir) / f"{name}_{survey}_{band}_iso.ecsv", reuse_iso=reuse_iso)
     return {"TARGETID": row.TARGETID, "Z": row.Z, "survey": survey, "band": band, **out}

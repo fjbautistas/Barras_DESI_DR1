@@ -21,8 +21,8 @@ for _m in [m for m in sys.modules if m == "src" or m.startswith("src.")]:
     del sys.modules[_m]
 sys.path.insert(0, str(ROOT))
 
-from checks import bar_full as bar         # noqa: E402  (a_up, b_bar: versiones completas, no están en src)
-from checks import fourier_full as fourier  # noqa: E402
+from legacy import bar_full as bar         # noqa: E402  (a_up, b_bar: versión previa a la simplificación, solo para figuras)
+from legacy import fourier_full as fourier  # noqa: E402
 from src import isophotes                 # noqa: E402
 from src.cutout import cutout_paths, pixscale  # noqa: E402
 from src.measure import A_MIN            # noqa: E402
@@ -30,7 +30,7 @@ from tools.compare_reference import stats  # noqa: E402
 from tools.steps import bar_on_x as on_x, boxy  # noqa: E402,F401
 
 OUT = HERE.parent / "figures_barras"
-DATA = HERE.parent / "data_barras"
+DATA = ROOT / "data" / "data_barras"  # tablas de las figuras (no van al repo)
 CUT = ROOT / "outputs" / "cutouts"
 W1 = cm.COL_W                           # 3.5 in, una columna
 W2 = 6.3                                # ~\textwidth del documento (A4, márgenes 2.5 cm)

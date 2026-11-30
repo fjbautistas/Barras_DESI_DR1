@@ -3,7 +3,6 @@ Parent sample of barred galaxies: Galaxy Zoo DESI (Walmsley et al. 2023)
 votes matched by position to the DESI DR1 spectroscopic catalogue.
 """
 import astropy.units as u
-import numpy as np
 import pandas as pd
 from astropy.coordinates import SkyCoord
 

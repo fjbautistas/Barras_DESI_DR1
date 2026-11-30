@@ -36,15 +36,20 @@ Barras_DESI_DR1/
    disc plane.
 7. **Physical size**: `L_kpc = 2 a_bar`, `W_kpc`, with z and Planck18.
 
-Validation against the 448 bars of Alonso et al. (2024): `a_bar` / reference
-= 1.01 ± 0.10, 88 % within 20 %, the same for the 157 galaxies used while
-building the method and the 291 never looked at
-(`outputs/gallery/reference_1to1.png`). The reference widths include the
+Validation against the 448 bars of Alonso et al. (2024), band r: `a_bar` /
+reference = 1.00 ± 0.10, 89 % within 20 %, the same for the 157 galaxies used
+while building the method (90 %) and the 291 never looked at (88 %)
+(`outputs/gallery/reference_1to1.png`). The phase cap acts in 64 of them.
+Combining r and z (`combine_bands`: mean, error from |r − z| and a 0.039 dex
+floor) gives 0.99, 88 % within 20 %, and the reference falls within ±1σ in
+69 % of the galaxies. The reference widths include the
 bulge; ours do not, so `W_bar` is about half of them. `b_iso` (the
 isophote semi-minor axis) is the comparable one. The deprojection agrees
 with S⁴G orientations (factor ratio 0.98, 93 % within 20 %). The z band gives
-the same agreement with the reference (88.6 %) and the same deprojection
+the same agreement with the reference (89 %) and the same deprojection
 (0.98), with the same disc window; r is deeper, z follows the stellar mass.
+The Petrosian radii R50 and R90 (circles, band r) agree with SDSS
+`petroR50_r` and `petroR90_r` within 1–2 % (median; 91–92 % within 20 %).
 Measuring both and flagging |r/z − 1| > 0.15 picks out galaxies to check. Details, tests
 and the error of the length: `docs/barras.pdf`.
 
@@ -71,8 +76,15 @@ cutouts are downloaded and every galaxy measured.
 python scripts/build_input.py --list galaxies.csv --output outputs/sample/input.parquet
 python scripts/measure_bars.py --sample outputs/sample/input.parquet \
     --output outputs/bars/bars.parquet --n-jobs 8            # --band z to measure in z
+python scripts/combine_bands.py --r outputs/bars/bars.parquet --z outputs/bars/bars_z.parquet \
+    --output outputs/bars/bars_rz.parquet                     # final length ± error, flags
 python tools/plot_gallery.py --bars outputs/bars/bars.parquet --out-dir outputs/gallery/all --rotate
 ```
+
+The isophote fit takes 99 % of the time. `--reuse-iso` reads the isophotes of an
+earlier run, so re-measuring after a change downstream takes seconds and gives
+the same numbers. `python -m pytest tests` checks three galaxies against their
+validated bars (≈ 15 s).
 
 On a cluster: build the input and download on a machine with internet,
 then one job per block, then join the blocks.
@@ -114,7 +126,8 @@ the galaxies that failed and why).
 | `src/isophotes.py` | sky, masks, galaxy centre and the radius-by-radius isophote fit |
 | `src/bar.py` | the bar in ε(a), PA(a): first peak, flags; kpc per arcsec |
 | `src/fourier.py` | Fourier modes on circles, end of the bar by its phase, the bulge-free bar image and its width |
-| `src/measure.py` | one galaxy end to end: disc, deprojection, output dictionary |
+| `src/measure.py` | one galaxy end to end: disc, deprojection, output dictionary; r and z combined |
+| `src/size.py` | galaxy size: Petrosian R50 and R90 on circles or ellipses |
 | `src/sample.py` | GZ DESI bars matched to DESI DR1, with the Legacy shape |
 | `src/utils.py` | provenance `.json` of every product |
 | `scripts/build_sample.py` | parent sample (27 283 barred galaxies) |

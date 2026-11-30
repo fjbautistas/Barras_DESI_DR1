@@ -39,7 +39,7 @@ def _run(row, args):
                 size = int(cutout.cutout_size(row.SHAPE_R, args.survey))
                 cutout.download(row.RA, row.DEC, size, args.cutouts, str(row.TARGETID), args.survey, args.band)
                 return {"TARGETID": row.TARGETID}
-            return measure_galaxy(row, args.cutouts, args.survey, args.a_min, args.band)
+            return measure_galaxy(row, args.cutouts, args.survey, args.a_min, args.band, args.reuse_iso)
     except Exception as err:
         return str(row.TARGETID), repr(err)
 
@@ -57,6 +57,7 @@ def main():
     p.add_argument("--n-chunks", type=int, default=1)
     p.add_argument("--chunk", type=int, default=0, help="Block to measure, 0 … n-chunks − 1")
     p.add_argument("--download-only", action="store_true")
+    p.add_argument("--reuse-iso", action="store_true", help="Read the isophotes of an earlier run (seconds, same result)")
     args = p.parse_args()
 
     sample = pd.read_parquet(args.sample)

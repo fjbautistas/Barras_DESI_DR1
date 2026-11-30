@@ -4,8 +4,9 @@ Step 1: parent sample of barred galaxies in DESI DR1.
 GZ DESI galaxies with p_bar > pbar_min, matched to DESI DR1 within tol_arcsec,
 at z < z_max (the bar must be resolved), with their Legacy shape.
 
-Usage:
-    python scripts/build_sample.py --output outputs/sample/barred_sample.parquet
+Usage (GZ DESI table and the DESI DR1 base/aux tables of the pairs catalogue):
+    python scripts/build_sample.py --gz gz_desi_subset.parquet --base DESI_galaxies_base.parquet \\
+        --aux DESI_galaxies_aux.parquet --output outputs/sample/barred_sample.parquet
 """
 import argparse
 import sys
@@ -20,16 +21,12 @@ if str(ROOT) not in sys.path:
 from src.sample import add_shape, load_gz_bars, match_desi
 from src.utils import write_provenance
 
-PHD = Path("/Users/frank/Documents/PhD/PhD_tesis")
-GZ_DESI = PHD / "semestre-2026-II/Tesis_III/Comparison/outputs/gz_desi_subset.parquet"
-DESI = PHD / "Semestre-2025-II/Tesis_I/Galaxy_Pairs/Galaxy_pairs/data"
-
 
 def main():
     p = argparse.ArgumentParser(description="Parent sample of barred galaxies")
-    p.add_argument("--gz", type=Path, default=GZ_DESI)
-    p.add_argument("--base", type=Path, default=DESI / "DESI_galaxies_base.parquet")
-    p.add_argument("--aux", type=Path, default=DESI / "DESI_galaxies_aux.parquet")
+    p.add_argument("--gz", type=Path, required=True, help="GZ DESI table (p_bar)")
+    p.add_argument("--base", type=Path, required=True, help="DESI DR1 galaxies: TARGETID, RA, DEC, Z")
+    p.add_argument("--aux", type=Path, required=True, help="their Legacy shape (SHAPE_R)")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--pbar-min", type=float, default=0.5)
     p.add_argument("--z-max", type=float, default=0.1)

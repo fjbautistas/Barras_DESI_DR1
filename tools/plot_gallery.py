@@ -29,7 +29,7 @@ from tools.steps import bar_on_x, boxy
 
 def panel(ax, g, cut_dir, survey, on_x=False, cmap="gray_r"):
     ps = pixscale(survey)
-    img = fits.getdata(cutout_paths(cut_dir, str(g.TARGETID), survey)["fits"]) - g.sky
+    img = fits.getdata(cutout_paths(cut_dir, str(g.TARGETID), survey, getattr(g, "band", "r"))["fits"]) - g.sky
     x0, y0, turn = g.x0, g.y0, 0.0
     if on_x:
         img, x0, y0 = bar_on_x(img, g.x0, g.y0, g.pa_bar + 90)

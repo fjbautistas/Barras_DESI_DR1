@@ -111,11 +111,3 @@ def fit(img, ivar, mask, psf, config):
     names = ["X0", "Y0"] + [f"{c}:{q}" for c, _, ps in COMPONENTS for q in ps]
     params = dict(zip(names, fitter.getRawParameters()))
     return params, result.fitStatReduced, result.fitConverged, fitter.getModelImage()
-
-
-def component_image(params, name, psf, shape):
-    """Model image of one fitted component (PSF-convolved)."""
-    func, ps = next((f, q) for c, f, q in COMPONENTS if c == name)
-    cfg = [f"X0 {params['X0']}", f"Y0 {params['Y0']}", f"FUNCTION {func}"]
-    cfg += [f"{q} {params[f'{name}:{q}']} fixed" for q in ps]
-    return pyimfit.Imfit(pyimfit.parse_config(cfg), psf=psf).getModelImage(shape=shape)
