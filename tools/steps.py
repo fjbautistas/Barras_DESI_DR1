@@ -1,5 +1,5 @@
 """
-Figures of each step of the method (notebooks/Barra_ejemplo.ipynb), and the
+Figures of each step of the method (notebooks/01_Barra_ejemplo.ipynb), and the
 two drawing helpers shared with plot_gallery.py: boxy (the drawn bar) and
 bar_on_x (the image rotated with the bar on x). No measuring here.
 """
@@ -83,6 +83,34 @@ def show_profiles(a, eps, pa, b, a_min, a_ref=None):
     ax1.set_ylabel("ε"), ax2.set_ylabel("PA [deg]"), ax2.set_xlabel("a [arcsec]")
     ax1.set_xlim(0, 3 * b["a_eps"])
     ax1.set_title("purple: bar semi-length (first peak of ε)   grey band: a < a_min")
+    fig.tight_layout()
+
+
+def show_phase(img, x0, y0, pa_bar, pixscale, r, a0, am, bm, a_eps, r_phi, a_min, a_ref=None):
+    """The image with the bar on x and, against r [arcsec], A2/A0 and the m = 2 phase φ2.
+    Dotted: ε peak a_eps (purple) and phase end r_phi (orange); solid: the bar a = min(a_eps, r_phi)."""
+    a2, phi2 = np.hypot(am[:, 1], bm[:, 1]) / a0, np.degrees(np.unwrap(np.arctan2(bm[:, 1], am[:, 1])) / 2)
+    radii = [(a_eps, "tab:purple", ":", 1), (r_phi, "tab:orange", ":", 1), (np.fmin(a_eps, r_phi), "tab:purple", "-", 1.5)]
+    radii += [(a_ref, "k", "--", 0.8)] if a_ref else []
+    xmax = 2.5 * max(a_eps, np.nan_to_num(r_phi))
+    fig = plt.figure(figsize=(12, 5))
+    gs = fig.add_gridspec(2, 2, width_ratios=[1, 1.4])
+    im, ax1, ax2 = fig.add_subplot(gs[:, 0]), fig.add_subplot(gs[0, 1]), fig.add_subplot(gs[1, 1])
+    rot, cx, cy = bar_on_x(img, x0, y0, pa_bar)
+    _show(im, rot, cx, cy, 0.6 * xmax / pixscale)
+    ax1.plot(r, a2, "o", ms=2, color="tab:blue")
+    ax2.plot(r, phi2, "o", ms=2, color="tab:blue")
+    for rad, col, ls, lw in radii:
+        if np.isfinite(rad):
+            im.add_patch(plt.Circle((cx, cy), rad / pixscale, fill=False, color=col, ls=ls, lw=lw + 0.3))
+            for ax in (ax1, ax2):
+                ax.axvline(rad, color=col, ls=ls, lw=lw)
+    for ax in (ax1, ax2):
+        ax.axvspan(0, a_min, color="0.9")
+    ax1.axhline(0.2, color="0.5", ls=":", lw=0.8)
+    ax1.set(ylabel="$A_2/A_0$", xlim=(0, xmax)), ax2.set(ylabel=r"$\varphi_2$ [deg]", xlabel="r [arcsec]", xlim=(0, xmax))
+    im.set_title("bar on x" + ("   dashed: reference" if a_ref else ""))
+    ax1.set_title("dotted: ε peak (purple), phase end (orange)   solid: bar = min of the two")
     fig.tight_layout()
 
 

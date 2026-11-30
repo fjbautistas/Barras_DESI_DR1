@@ -2,17 +2,20 @@
 Bar length and width of one galaxy.
 
     measure_fits("galaxy_r.fits", z=0.04)      # a FITS image of one band
-    measure_jpg("galaxy.jpg", 0.262, z=0.04)    # last resort: the bar comes out short
     measure_image(img, pixscale=0.262, z=0.04)  # the same, from an array
     measure_galaxy(row, "outputs/cutouts")      # downloads the Legacy cutout first
 
-Steps: sky and masks → isophotes (ellipse fit) → bar length and PA from the
-first peak of ε beyond max(A_MIN, R_MIN_KPC) (src/bar.py) → bar width from the
-bulge-free Fourier image (src/fourier.py) → disc from the outer isophotes and
-deprojection → physical size with z (NaN without z).
+Steps: sky and masks → isophotes (ellipse fit) → a_eps, the first peak of ε
+beyond max(A_MIN, R_MIN_KPC), with the bar PA (src/bar.py) → r_phi, the end of
+the constant m = 2 phase (src/fourier.py) → bar length a_bar = min(a_eps, r_phi)
+→ bar width from the bulge-free Fourier image → disc from the outer isophotes
+and deprojection → physical size with z (NaN without z).
 
 Output, projected on the sky (as in Alonso et al. 2024):
     a_bar   bar semi-length [arcsec]           L_kpc = 2 a_bar  [kpc]
+    a_eps, r_phi  the two radii behind a_bar [arcsec] (r_phi NaN: the phase never turns, no cap)
+    R50, R90      Petrosian radii of the galaxy on circles [arcsec] (src/size.py); R50_ell, R90_ell
+                  on ellipses with the disc ε and PA (semi-major axes, for a_bar_dep / R)
     W_bar   bar full width  [arcsec]           W_kpc            [kpc]
     pa_bar  bar PA [deg, north through east]   eps_bar  ellipticity of the bar isophote
     b_iso   semi-minor axis of that isophote [arcsec]; it includes bulge light,
@@ -27,12 +30,13 @@ at its edges.
 import numpy as np
 from astropy.io import fits
 from astropy.wcs import WCS
-from PIL import Image
 
-from src import bar, cutout, fourier, isophotes
+from src import bar, cutout, fourier, isophotes, size
 
 A_MIN = 2.0  # arcsec: the bar is searched beyond ~1.5 PSF FWHM (DR10 r); provisional
 R_MIN_KPC = 1.0  # kpc: and beyond nuclear rings/bars, resolved in nearby galaxies (S4G test)
+S_REF = 0.039  # dex: scatter of log(a/reference) not explained by |r − z| (cross-validated on the 448)
+I_MAX = 70.0  # deg: above this disc inclination the deprojection is not reliable
 
 
 def to_astro_pa(pa_img):
@@ -77,18 +81,23 @@ def measure_image(img, pixscale, z=None, a_min=A_MIN, iso_path=None):
     a_min = np.fmax(a_min, R_MIN_KPC / scale)  # without z, scale is NaN and fmax keeps a_min
     b = bar.bar_from_profile(a, eps, pa, a_min)
 
-    r, _, am, bm = fourier.polar_modes(img, mask, x0, y0, rmax=r_gal)
-    w = fourier.bar_width(x0, y0, r, am, bm, b["a_eps"] / pixscale, b["pa_bar"]) * pixscale
+    r, a0, am, bm = fourier.polar_modes(img, mask, x0, y0, rmax=r_gal)
+    r_phi = fourier.phase_end(r, a0, am, bm, a_min / pixscale) * pixscale
+    a_bar = np.fmin(b["a_eps"], r_phi)  # fmin ignores NaN: no phase end, no cap
+    w = fourier.bar_width(x0, y0, r, am, bm, a_bar / pixscale, b["pa_bar"]) * pixscale
 
     eps_d, pa_d = disc(t, pixscale, b["a_eps"])
+    r50, r90 = np.multiply(size.petrosian(img, mask, x0, y0), pixscale)
+    r50e, r90e = np.multiply(size.petrosian(img, mask, x0, y0, eps_d, pa_d), pixscale)
     dphi = bar.axis_diff(b["pa_bar"], pa_d)
-    a_dep, w_dep = deproject(b["a_eps"], dphi, eps_d), deproject(w, 90 - dphi, eps_d)
+    a_dep, w_dep = deproject(a_bar, dphi, eps_d), deproject(w, 90 - dphi, eps_d)
     return {
-        "a_bar": b["a_eps"], "W_bar": w, "pa_bar": to_astro_pa(b["pa_bar"]), "eps_bar": b["eps_bar"],
-        "b_iso": b["a_eps"] * (1 - b["eps_bar"]),
-        "L_kpc": 2 * b["a_eps"] * scale, "W_kpc": w * scale,
+        "a_bar": a_bar, "a_eps": b["a_eps"], "r_phi": r_phi, "W_bar": w,
+        "pa_bar": to_astro_pa(b["pa_bar"]), "eps_bar": b["eps_bar"], "b_iso": a_bar * (1 - b["eps_bar"]),
+        "L_kpc": 2 * a_bar * scale, "W_kpc": w * scale,
         "a_bar_dep": a_dep, "W_bar_dep": w_dep, "L_kpc_dep": 2 * a_dep * scale, "W_kpc_dep": w_dep * scale,
         "eps_disc": eps_d, "pa_disc": to_astro_pa(pa_d), "dphi": dphi, "a_min": a_min,
+        "R50": r50, "R90": r90, "R50_ell": r50e, "R90_ell": r90e,
         "flag_eps": b["flag_eps"], "flag_end": b["flag_end"], "flag_pa": b["flag_pa"],
         "x0": x0, "y0": y0, "sky": sky, "sky_std": sky_std, "a_max_iso": a.max(),
     }
@@ -102,11 +111,18 @@ def measure_fits(path, z=None, pixscale=None, hdu=0, **kw):
     return measure_image(img, pixscale, z, **kw)
 
 
-def measure_jpg(path, pixscale, z=None, **kw):
-    """Bar from a colour JPG (green channel ≈ r). The 8-bit non-linear stretch saturates the centre:
-    in the 448 reference bars a_bar / reference has median 0.74, and W and the disc are not reliable."""
-    img = np.flipud(np.asarray(Image.open(path).convert("RGB"))[:, :, 1]).astype(float)
-    return measure_image(img, pixscale, z, **kw)
+def combine_bands(r, z):
+    """Final bar from the r and z measurements (dicts or table columns of measure_image):
+    a_bar = (a_r + a_z) / 2, error² = (|a_r − a_z| / 2)² + (a_bar ln10 S_REF)², and flags
+    flag_rz   |a_r / a_z − 1| > 0.15: look at the galaxy
+    flag_cap  the phase cut the ε peak in some band
+    flag_incl disc inclination (r band, cos i = 1 − ε) above I_MAX"""
+    a = (r["a_bar"] + z["a_bar"]) / 2
+    return {"a_bar": a, "a_bar_err": np.hypot((r["a_bar"] - z["a_bar"]) / 2, a * np.log(10) * S_REF),
+            "a_bar_dep": (r["a_bar_dep"] + z["a_bar_dep"]) / 2,
+            "flag_rz": abs(r["a_bar"] / z["a_bar"] - 1) > 0.15,
+            "flag_cap": (r["a_bar"] < r["a_eps"]) | (z["a_bar"] < z["a_eps"]),
+            "flag_incl": np.degrees(np.arccos(1 - r["eps_disc"])) > I_MAX}
 
 
 def measure_galaxy(row, cut_dir, survey="desi", a_min=A_MIN, band="r"):

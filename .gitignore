@@ -22,3 +22,9 @@ docs/figures_barras/
 # No propios
 modelo/
 2409.00194v1.pdf
+
+# Privado y ajeno (nunca al repo público)
+private/
+docs/papers/
+data/
+notebooks/comparacion_largo/figuras/

@@ -21,10 +21,12 @@ Barras_DESI_DR1/
    central galaxy is masked.
 3. **Isophotes**: an ellipse is fitted at each radius on its own, starting
    from the last converged one (photutils); ε(a) and PA(a).
-4. **Length and orientation**: the bar is the first peak of ε ≥ 0.25 followed
+4. **Length and orientation**: `a_eps` is the first peak of ε ≥ 0.25 followed
    by a drop of 0.1 (Marinova & Jogee 2007), searched beyond
-   a_min = max(2″, 1 kpc). Its semi-major axis is the bar semi-length `a_bar`
-   (Erwin 2005) and its PA the bar orientation.
+   a_min = max(2″, 1 kpc); its PA is the bar orientation. `r_phi` is where the
+   m = 2 Fourier phase stops being constant (Rosas-Guevara et al. 2022). The bar
+   semi-length is `a_bar = min(a_eps, r_phi)`: the phase cuts the ε peak when it
+   falls on a ring or on arms.
 5. **Width**: the light is split in angular Fourier modes; the even modes
    m = 2, 4, 6 hold the bar and none of the round bulge or disk. The width
    `W_bar` is the FWHM of that bulge-free image across the bar, at 0.5 and
@@ -55,9 +57,8 @@ pip install -r requirements.txt     # reference environment: conda astro-clean
 One image:
 
 ```python
-from src.measure import measure_fits, measure_jpg
+from src.measure import measure_fits
 bar = measure_fits("galaxy_r.fits", z=0.039)       # pixel scale from the WCS
-bar = measure_jpg("galaxy.jpg", 0.262, z=0.039)    # last resort: the bar comes out ~25 % short
 bar["a_bar"], bar["W_bar"], bar["pa_bar"], bar["L_kpc"]
 ```
 
@@ -112,7 +113,7 @@ the galaxies that failed and why).
 | `src/cutout.py` | Legacy viewer cutouts (FITS, JPG; DESI or SDSS) and `SHAPE_R` from Tractor |
 | `src/isophotes.py` | sky, masks, galaxy centre and the radius-by-radius isophote fit |
 | `src/bar.py` | the bar in ε(a), PA(a): first peak, flags; kpc per arcsec |
-| `src/fourier.py` | Fourier modes on circles, the bulge-free bar image and its width |
+| `src/fourier.py` | Fourier modes on circles, end of the bar by its phase, the bulge-free bar image and its width |
 | `src/measure.py` | one galaxy end to end: disc, deprojection, output dictionary |
 | `src/sample.py` | GZ DESI bars matched to DESI DR1, with the Legacy shape |
 | `src/utils.py` | provenance `.json` of every product |
@@ -125,7 +126,7 @@ the galaxies that failed and why).
 | `tools/compare_reference.py` | our bars against the reference |
 | `tools/compare_surveys.py` | method vs data: DESI, SDSS and the reference |
 | `tools/steps.py` | figures of each step (used by the notebook) and drawing helpers |
-| `notebooks/Barra_ejemplo.ipynb` | the method step by step on one galaxy |
+| `notebooks/01_Barra_ejemplo.ipynb` | the method step by step on one galaxy |
 | `checks/` | validation done while building the method (see `checks/README.md`) |
 | `docs/barras.tex`, `docs/barras.pdf` | the method explained, with every test (in Spanish) |
 | `docs/scripts_barras/` | one script per figure of the document |

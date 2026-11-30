@@ -1,14 +1,17 @@
 """
-Bar width from the Fourier modes of the light (Ohta et al. 1990; Aguerri et al. 2000).
+Fourier modes of the light: end of the bar by its phase, and bar width
+(Ohta et al. 1990; Aguerri et al. 2000; Rosas-Guevara et al. 2022).
 
 On each circle of radius r the light is written as
     I(r, φ) = A0(r) + Σ_m [a_m(r) cos mφ + b_m(r) sin mφ].
 A0 is the axisymmetric light (bulge + disk); the bar lives in the even modes
-m = 2, 4, 6. The image of those modes alone has no bulge by construction:
-the bar width is measured there.
+m = 2, 4, 6. Inside the bar the m = 2 phase is constant; where it starts to
+turn, the bar has ended. The image of the even modes alone has no bulge by
+construction: the bar width is measured there.
 """
 import numpy as np
 from scipy.ndimage import map_coordinates
+from scipy.signal import find_peaks, savgol_filter
 
 M_MAX = 6
 
@@ -32,6 +35,28 @@ def polar_modes(img, mask, x0, y0, rmax, n_phi=360, m_max=M_MAX):
         if ok.sum() > 0.8 * n_phi:
             coef[i] = np.linalg.lstsq(design[ok], vals[ok], rcond=None)[0]
     return r, coef[:, 0], coef[:, 1:1 + m_max], coef[:, 1 + m_max:]
+
+
+def phase_end(r, a0, a, b, r_min, a2_min=0.2, tol=0.1, window=10, order=2):
+    """Last radius where the m = 2 phase is still constant (the bar has not ended), in units of r.
+
+    From the first maximum of A2/A0 ≥ a2_min beyond r_min, the running standard
+    deviation of the phase φ2 must stay ≤ tol [rad]. A2/A0 and φ2 are smoothed
+    with a Savitzky–Golay filter (window, order). NaN without such a maximum or
+    if the phase never turns.
+    """
+    a2, phi = np.hypot(a[:, 1], b[:, 1]) / a0, np.unwrap(np.arctan2(b[:, 1], a[:, 1])) / 2
+    ok = np.isfinite(a2) & np.isfinite(phi)
+    if ok.sum() <= window:
+        return np.nan
+    r, a2, phi = r[ok], savgol_filter(a2[ok], window, order), savgol_filter(phi[ok], window, order)
+    peaks = find_peaks(a2)[0]
+    peaks = peaks[(r[peaks] >= r_min) & (a2[peaks] >= a2_min)]
+    if not peaks.size:
+        return np.nan
+    i = peaks[0]
+    turned = next((k for k in range(i + 1, len(r)) if np.std(phi[i:k + 1]) > tol), None)
+    return np.nan if turned is None else r[turned - 1]
 
 
 def bar_light(x, y, x0, y0, r, a, b, r_max, modes=(2, 4, 6)):
