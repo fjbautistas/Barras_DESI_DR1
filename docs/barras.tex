@@ -20,7 +20,7 @@
 \title{Medir el tamaño de una barra en DESI DR1\\[2pt]
 \large Isofotas, Fourier y descomposición 2D frente al método de Alonso et al. (2024)}
 \author{Frank Bautista}
-\date{15 de noviembre de 2026}
+\date{15 de noviembre de 2026; reordenado el 21 de noviembre}
 
 \begin{document}
 \maketitle
@@ -43,104 +43,15 @@ la barra del bulbo y el disco. El disco de las isofotas externas da la deproyecc
 del largo es el tramo donde la elipticidad no se distingue del pico (9\,\% en mediana); el ruido de la imagen
 aporta menos del 2\,\%. En las 448 barras de Alonso et al. (2024), el largo coincide con el suyo (mediana del
 cociente $1.01$, el 88\,\% a menos del 20\,\%) y las diferencias tienen el tamaño del error. La
-sección~\ref{sec:metodo} resume el método; el resto explica por qué, con los errores encontrados y lo pendiente.
+documento va en cinco partes: contexto, teoría (isofotas, Fourier y el coeficiente complejo $Z_2$, y las
+definiciones del largo), método (emax\_fase, que agrega al pico de $\varepsilon$ el tope de fase), validación
+(Valeria y S$^4$G nativo y degradado) y cierre.
 \end{abstract}
 
 \tableofcontents
 
 
-\section{El método que se usa}\label{sec:metodo}
-
-Esta sección resume lo que funciona; el resto del documento explica por qué. Después de las pruebas de las
-secciones~\ref{sec:isofotas}--\ref{sec:resultados}, el método base para correr muestras grandes es:
-\begin{enumerate}
-\item \textbf{Banda $r$.} Es la banda de todo el documento y es más profunda; $z$ empata (sección~\ref{sec:bandas}).
-\item \textbf{Isofotas y primer pico de $\varepsilon$} con $\varepsilon \ge 0.25$ y una caída posterior de 0.1, buscado
-desde
-\begin{equation}\label{eq:amin}
-a_{\min} = \max\!\left(2\as,\ \frac{1\ \mathrm{kpc}}{s(z)}\right),
-\end{equation}
-con $s(z)$ la escala en kpc por segundo de arco. Da $a = \aeps$ y PA $=$ PA$(\aeps)$.
-\item \textbf{Ancho de Fourier}, $W$ a $0.5\,\aeps$ y $0.75\,\aeps$ (barra combinada, ecuación~\ref{eq:comb}).
-\item \textbf{Disco y deproyección.} $\varepsilon_d$ es la mediana de $\varepsilon$ y PA$_d$ el promedio (en ángulo doble)
-de las isofotas con $23.5 < \mu_r < 25$\,mag\,arcsec$^{-2}$ y $a > 1.5\,\aeps$ (si son menos de tres, las tres
-últimas). Se guardan $a$, $W$ y $L$ proyectados y deproyectados, $\varepsilon_d$, PA$_d$, $\Delta\phi$ y $a_{\min}$.
-\item \textbf{Bandera $r/z$.} Se mide también en $z$ y se marca la galaxia si $|a_r/a_z - 1| > 0.15$
-(sección~\ref{sec:bandas}). $z$ no reemplaza a $r$: solo avisa.
-\end{enumerate}
-Lo implementan \code{measure\_image} y \code{measure\_galaxy} en \code{src/measure.py}; la bandera $r/z$ todavía no
-está en el código.
-
-\subsection{El error de la medida}\label{sec:error}
-
-Se reporta \textbf{un solo error por medida}: el tramo de la \emph{meseta} del pico. Son las isofotas contiguas
-al pico con $\varepsilon \ge \varepsilon_{\rm pico} - \sigma_\varepsilon$, donde $\sigma_\varepsilon$ es el error de
-$\varepsilon$ en el pico; su extremo interior y exterior dan $[a_{\rm lo}, a_{\rm hi}]$, con un piso de medio paso
-entre isofotas. Es asimétrico porque el perfil lo es. En las 448:
-\begin{itemize}
-\item $\sigma_a/a$ tiene mediana 0.09 (16--84\,\%: 0.05--0.13).
-\item \textbf{Está calibrado:} la diferencia con Valeria dividida por este error tiene dispersión 1.09 (lo
-esperado es 1), y Valeria cae dentro de $[a_{\rm lo}, a_{\rm hi}]$ en el 60\,\% de las galaxias (68\,\% esperado).
-No está inflado; si algo, se queda un poco corto.
-\item \textbf{Marca las dudosas:} con $\sigma_a/a > 0.3$ hay 8 galaxias y el 62\,\% falla frente a Valeria
-(11\,\% en el resto). Se usa como bandera ``revisar''.
-\end{itemize}
-
-\paragraph{El ruido de la imagen es menor.} Se sumó a la imagen $r$ ruido gaussiano con la varianza de DESI
-(\code{ivar}) 20 veces y se volvió a medir, en 100 de las 448. Como la imagen ya tiene ruido, la dispersión se
-divide por $\sqrt{2}$. El error por ruido es 1.5\,\% de $a$ (16--84\,\%: 0.6--2.5\,\%) y 1.6\,\% de $W$; en 16 de
-las 100 el pico no se mueve nunca y solo en 4 salta más de un 20\,\%. Queda contenido en la meseta y basta
-mencionarlo.
-
-\paragraph{Lo que se descartó.} (1) Monte Carlo sobre el perfil (ruido independiente en cada $\varepsilon$): crea
-picos falsos antes de la barra, porque el error de isofotas vecinas está correlacionado. (2) El paso entre isofotas
-como atajo del error por ruido: es tres veces mayor que éste. (3) La dispersión entre definiciones del largo (caída
-de $\varepsilon$, giro del PA o de la fase de $m=2$, caída de $A_2$): no es un error sino una cota superior; en la
-galaxia ejemplo todas caen en $18.7$--$19.9\as$, por fuera del pico ($15.4\as$) y de Valeria ($14.05\as$).
-
-\subsection{Qué necesita una lista de galaxias}\label{sec:lista}
-
-Para medir basta la posición. \textbf{RA y DEC} son obligatorios: con ellos se baja el recorte de Legacy y todo
-lo demás (cielo, máscara, centro, isofotas, Fourier, disco) sale de la imagen. \textbf{$z$ es opcional}: sin él,
-$a$, $W$ y PA salen en segundos de arco y $a_{\min} = 2\as$, pero no hay $L$ en kpc ni mínimo de 1\,kpc. El
-\code{SHAPE\_R} de Tractor solo fija el lado del recorte (8 radios efectivos, entre 128 y 1024 píxeles; en la
-muestra de 27\,283, la mediana es 173 píxeles). Sin él hay que elegir el lado de otra forma (pendiente).
-
-\subsection{Por qué un mínimo en kpc}
-
-En galaxias cercanas $2\as$ es muy poco: el primer pico de $\varepsilon$ es una estructura nuclear resuelta (anillo,
-lente o barra nuclear, de pocos cientos de pc) y la barra queda corta. Se probó con 30 barras de S$^4$G
-(Herrera-Endoqui et al. 2015) medidas en DESI con este método, con escalas de $\sim 0.14$\,kpc por segundo de arco:
-\begin{center}
-\begin{tabular}{lccc}
-\toprule
-$R_{\min}$ & S$^4$G a menos del 20\,\% (de 30) & Mediana / S$^4$G & 448: a menos del 20\,\% \\
-\midrule
-solo $2\as$ & 7 & 0.62 & 88.4\,\% \\
-0.75\,kpc & 12 & 0.81 & 88.4\,\% \\
-1\,kpc & 14 & 0.93 & 88.4\,\% \\
-1.25\,kpc & 13 & 0.95 & 88.6\,\% \\
-2\,kpc & 11 & 1.20 & 88.6\,\% \\
-\bottomrule
-\end{tabular}
-\end{center}
-Con 1\,kpc se duplican los aciertos en S$^4$G y ninguna de las 448 cambia: están a $z = 0.012$--$0.093$, donde
-$2\as$ ya es más de 1\,kpc (el mínimo en kpc solo actúa a $z < 0.025$). La barra más corta de Valeria mide 1.96\,kpc,
-así que el límite no quita barras reales; por encima de 1.5--2\,kpc sí empieza a saltárselas. Las que siguen
-fallando en S$^4$G son sobre todo barras de galaxias tardías (Sd, Sm), donde la propia medida visual de S$^4$G y la
-de su perfil de elipticidad difieren hasta en un factor 2.
-
-A $z = 0.1$, en cambio, el límite es $2\as = 3.8$\,kpc: no se pueden medir barras más cortas. Por eso se guarda
-$a_{\min}$ de cada galaxia, para tener en cuenta ese sesgo al comparar muestras.
-
-\subsection{La deproyección, validada con S$^4$G}
-
-El \code{SHAPE} de Tractor no sirve para el disco: en las barradas sigue a la barra (difiere de ella en
-$4.7^\circ$ en mediana). Las isofotas externas sí: en las 448 el factor de deproyección
-$a_{\rm dep}/a$ tiene mediana 1.09. En las mismas 30 de S$^4$G, el factor que se obtiene con el disco medido en DESI
-dividido por el que da la orientación de S$^4$G tiene mediana 0.98 (16--84\,\%: 0.90--1.04) y el 93\,\% queda a
-menos del 20\,\%.
-
+\part{Contexto}
 
 \section{Por qué medir barras}\label{sec:contexto}
 
@@ -289,40 +200,7 @@ $a_{\rm bar}$ y $b_{\rm iso}$; la barra medida (morado), con su ancho total $W$;
 \end{figure}
 
 
-\section{El método de Alonso et al. (2024)}\label{sec:paper}
-
-Alonso et al. (2024) midieron las barras de 300 galaxias (150 en pares y 150 de control) sobre imágenes JPG de
-SDSS de $500\times500$ píxeles a $0.30\as$/px:
-\begin{enumerate}
-\item Identifican \emph{a ojo} el ángulo de la barra y giran la imagen para dejarla sobre el eje $x$.
-\item Atenúan el canal azul, suavizan con un núcleo gaussiano, pasan a gris y normalizan entre 0 y 1.
-\item Marcan \emph{a mano} cuatro puntos: A y B en las puntas de la barra sobre el perfil en $x$, C y D en sus
-bordes sobre el perfil en $y$, los dos perfiles por el centro.
-\item Promedian el brillo de los cuatro puntos, $I_c = \tfrac14(I_A + I_B + I_C + I_D)$, y toman el contorno
-$I(x,y) = I_c$ como la barra: su extensión en $x$ es $2a$ y en $y$ es $2b$.
-\item Entrenan una ResNet50 para reproducir el ángulo (error $\sim 2^\circ$) y una red densa que, a partir de los
-perfiles en $x$ e $y$, predice el nivel $I_c$. Con ellas miden el resto de la muestra.
-\end{enumerate}
-El paper \textbf{no deproyecta}: limita la muestra a galaxias de cociente de ejes $b/a > 0.4$ (casi de frente),
-solo gira la imagen para dejar la barra sobre $x$ y reporta el cociente de ejes de la barra como
-\emph{proyectado}. Las redes \emph{imitan} el criterio de quien marcó: no hay una definición física del fin de la barra. El paper no
-compara con métodos estándar ni discute el efecto del bulbo.
-
-La figura~\ref{fig:paper} reproduce el procedimiento en la galaxia ejemplo con los extremos que midió Valeria
-($a = 14.05\as$, $b = 4.83\as$). El contorno resultante tiene semiejes $13.8\as$ y $4.85\as$, pero no es una
-barra: es una S que sigue el arranque de los brazos. Además, C y D están sobre el perfil \emph{que pasa por el
-centro}, donde domina el bulbo: el ancho mide hasta dónde el bulbo y el disco son más brillantes que $I_c$, no el
-grosor de la barra.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures_barras/paper.pdf}
-\caption{Método de Alonso et al. (2024) en la galaxia ejemplo (TARGETID 39627835815496281, $z = 0.039$), sobre
-la imagen FITS de DESI suavizada. (a) Imagen girada con la barra sobre $x$, los cuatro puntos y el contorno al
-nivel promedio (naranja). (b) Perfiles por el centro en $x$ (arriba) y en $y$ (abajo), con el nivel promedio.}
-\label{fig:paper}
-\end{figure}
-
+\part{Teoría}
 
 \section{Ajuste de isofotas}\label{sec:isofotas}
 
@@ -643,7 +521,8 @@ con amplitud y fase de cada modo
 I_m(r) = \sqrt{a_m^2 + b_m^2},\qquad \varphi_m(r) = \frac{1}{m}\arctan\frac{b_m}{a_m}.
 \end{equation}
 $A_0$ es la luz redonda (bulbo y disco). La barra, simétrica bajo un giro de $180^\circ$, vive en los modos pares:
-$m = 2$ da su orientación y $m = 4, 6$ afinan su forma (puntas más rectangulares). $A_2/A_0 = I_2/A_0$ mide su
+$m = 2$ da su orientación y $m = 4, 6$ afinan su forma (puntas más rectangulares): el brillo sobre un círculo
+que cruza una barra es un escalón, no un coseno, y un escalón necesita armónicos altos (figura~\ref{fig:modos}). $A_2/A_0 = I_2/A_0$ mide su
 fuerza. Sin píxeles enmascarados, los coeficientes son la transformada de Fourier discreta de los $N = 360$
 puntos del círculo,
 \begin{equation}
@@ -651,6 +530,16 @@ a_m = \frac{2}{N}\sum_{n} I_n\cos m\varphi_n,\qquad b_m = \frac{2}{N}\sum_{n} I_
 \end{equation}
 el código los obtiene por mínimos cuadrados sobre los puntos válidos, para que una estrella enmascarada no los
 sesgue. No es una FFT de la imagen: es una serie en el ángulo, círculo por círculo.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures_barras/modos.pdf}
+\caption{Esquema (modelos de juguete). Izquierda: barra en forma de caja y óvalo suave sobre un disco; círculo
+rojo: radio donde se mide el brillo. Centro: brillo a lo largo del círculo (negro) y su suma de Fourier hasta
+$m = 2$, 4 y 6. La barra da un escalón que $m = 2$ no reproduce; el óvalo es casi un coseno. Derecha: amplitudes;
+la barra tiene $A_4$ y $A_6$ apreciables, el óvalo casi solo $A_2$. Los valores dependen del modelo y del radio.}
+\label{fig:modos}
+\end{figure}
 
 \subsection{El largo y el ancho}
 
@@ -684,6 +573,117 @@ círculo (gris), $A_0$ (negro), $A_0$ más $m = 2$ (naranja) y la suma hasta $m 
 $\varphi_2$ frente al radio; naranja: fin de la barra por la fase; azul: $\aeps$; negra a trazos: Valeria.
 (f) Imagen solo-barra ($m = 2, 4, 6$) girada, con la barra de Fourier.}
 \label{fig:fourier}
+\end{figure}
+
+
+\subsection{El número complejo $Z_2$}\label{sec:z2}
+
+Esta subsección no agrega datos nuevos: reescribe los mismos coeficientes $a_2$ y $b_2$ de la
+ecuación~\eqref{eq:fourier} de una forma que ayuda a pensar y a modelar. Se va por partes.
+
+\paragraph{1. Un anillo es una señal periódica.} A radio $r$ fijo, el brillo $I(r,\varphi)$ se repite cada
+$360^\circ$. Toda función periódica se puede escribir como suma de ondas de frecuencia entera $m$: eso es la
+serie~\eqref{eq:fourier}. Cada coeficiente mide cuánto se parece el anillo a una onda,
+\begin{equation}\label{eq:coefint}
+A_0 = \frac{1}{2\pi}\int_0^{2\pi} I\,d\varphi,\qquad
+a_m = \frac{1}{\pi}\int_0^{2\pi} I\cos m\varphi\,d\varphi,\qquad
+b_m = \frac{1}{\pi}\int_0^{2\pi} I\sin m\varphi\,d\varphi .
+\end{equation}
+$A_0$ es el brillo medio del anillo; en la imagen las integrales son sumas sobre los puntos del círculo.
+
+\paragraph{2. Qué es cada $m$.} $m$ es cuántas veces se repite el patrón en una vuelta. $m = 1$: un lado más
+brillante (asimetría o centro corrido). $m = 2$: dos lóbulos opuestos; es la barra, pero también un óvalo, dos
+brazos o un \emph{disco inclinado}, que proyectado se ve ovalado. $m = 4, 6$: afinan la forma (puntas rectangulares,
+figura~\ref{fig:modos}).
+
+\paragraph{3. Amplitud y fase.} Un coseno y un seno de la misma frecuencia son un solo coseno desplazado,
+\begin{equation}
+a_m\cos m\varphi + b_m\sin m\varphi = I_m\cos\!\big(m(\varphi - \varphi_m)\big),
+\end{equation}
+con $I_m$ y $\varphi_m$ de la ecuación~\eqref{eq:amfase}. $I_m$ dice \emph{cuán marcado} es el patrón y $\varphi_m$
+\emph{hacia dónde apunta}. Se divide por $m$ porque un patrón $m = 2$ se repite cada $180^\circ$: girar la barra
+$180^\circ$ da la misma barra, así que $\varphi_2$ solo vive entre $0$ y $180^\circ$. Dividiendo por $A_0$ se
+obtiene la fuerza $A_2/A_0$, que no depende del brillo total de la galaxia.
+
+\paragraph{4. El número complejo.} Con la fórmula de Euler, $e^{i\theta} = \cos\theta + i\sin\theta$, los dos
+coeficientes se juntan en uno,
+\begin{equation}\label{eq:z2}
+Z_2(r) = \frac{a_2 + i\,b_2}{A_0} = \frac{A_2}{A_0}\,e^{\,2i\varphi_2}
+= \frac{1}{\pi A_0}\int_0^{2\pi} I(r,\varphi)\,e^{\,2i\varphi}\,d\varphi .
+\end{equation}
+Es una \textbf{flecha} en el plano complejo: su largo es la fuerza $A_2/A_0$ y su ángulo es $2\varphi_2$, el doble
+de la orientación. No hay información nueva respecto de $A_2/A_0$ y $\varphi_2$; solo se guardan juntas. Ojo: $Z_2$
+es Fourier en círculos y \emph{no} contiene la elipticidad de las isofotas, que mira la forma de los contornos y mezcla
+todos los modos (sección~\ref{app:comparacion}).
+
+\paragraph{5. El perfil como un camino.} Si se dibuja la punta de la flecha para cada radio, $Z_2(r)$ traza un
+camino (figura~\ref{fig:z2}a). En el centro la flecha es casi nula. En la barra crece \emph{sin cambiar de
+dirección}: el camino es un tramo recto que sale del origen a lo largo de $2\varphi_b$, donde $\varphi_b$ es la fase
+en el pico de $A_2/A_0$. Al terminar la barra la flecha \emph{gira}, porque la orientación de los brazos cambia con el
+radio, y el camino se enrolla. En la galaxia ejemplo el tramo recto llega hasta $\sim 11$--$12\as$ y a $20$--$25\as$
+la flecha ya apunta casi en sentido contrario.
+
+\paragraph{6. Por qué el complejo: las contribuciones se suman.} La integral de una suma es la suma de las
+integrales, así que si en un radio hay luz de la barra y de un brazo,
+\begin{equation}
+Z_2 = Z_2^{\rm barra} + Z_2^{\rm brazo},
+\end{equation}
+y las flechas se suman como vectores. Las amplitudes, en cambio, no se suman: si las flechas se oponen, $A_2/A_0$ cae
+aunque haya mucha estructura, y la fase salta hacia la componente más fuerte (figura~\ref{fig:suma}). Por eso, para
+modelar el perfil, se trabaja con $Z_2$ y no con $A_2$ y $\varphi_2$ por separado. Lo mismo vale para la PSF, que
+actúa de forma lineal sobre la imagen.
+
+\paragraph{7. El ruido.} El ruido de los píxeles entra en $a_2$ y $b_2$ de forma casi gaussiana: la punta de la
+flecha tiembla en cualquier dirección. En la fase no: si la flecha es corta ($A_2/A_0$ chico), un temblor pequeño
+cambia mucho su ángulo. Por eso $\varphi_2$ salta fuera de la barra y no significa nada allí
+(figura~\ref{fig:z2}c, $r < 4\as$).
+
+\paragraph{8. La fuerza alineada, $A_2^{\parallel}$ (idea, sin validar).} Multiplicar por $e^{-2i\varphi_b}$ gira el
+plano para que la barra apunte sobre el eje real; la parte real es la sombra de la flecha sobre la dirección de la
+barra,
+\begin{equation}\label{eq:a2par}
+A_2^{\parallel}(r) = \mathrm{Re}\big[Z_2\,e^{-2i\varphi_b}\big] = \frac{A_2}{A_0}\cos\!\big(2(\varphi_2 - \varphi_b)\big),
+\end{equation}
+y la parte imaginaria es la estructura que no está alineada. Cuánto queda según el giro de la fase:
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+$\varphi_2 - \varphi_b$ & $0^\circ$ & $5.7^\circ$ (0.1 rad) & $10^\circ$ & $22.5^\circ$ & $45^\circ$ & $90^\circ$ \\
+$\cos 2(\varphi_2 - \varphi_b)$ & 1 & 0.98 & 0.94 & 0.71 & 0 & $-1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Dentro de la barra $A_2^{\parallel} \approx A_2/A_0$; donde empieza el brazo y la fase gira, $A_2^{\parallel}$ cae
+aunque $A_2/A_0$ siga alto. En la galaxia ejemplo (figura~\ref{fig:z2}b), $A_2/A_0 = 0.45$, 0.39, 0.41 y 0.56 a
+8, 12, 15 y $20\as$, mientras que $A_2^{\parallel} = 0.45$, 0.35, 0.20 y $-0.32$. Es un solo perfil que combina
+fuerza y fase y podría reemplazar al tope de fase; el umbral de caída no está fijado y \textbf{no se ha probado} contra
+Valeria ni S$^4$G (pendiente, sección~\ref{sec:pendientes}).
+
+\paragraph{9. Cuidados.} (i) Se mide en círculos del cielo: un disco inclinado aporta su propio $m = 2$, orientado
+con PA$_d$, que se suma a la barra (punto 6) y desplaza $\varphi_2$. (ii) Si el pico de $A_2/A_0$ está mal definido,
+$\varphi_b$ también, y todo $A_2^{\parallel}$ se tuerce. (iii) El código suaviza $A_2$ y $\varphi_2$ por separado
+(Savitzky--Golay); para $Z_2$ sería más coherente suavizar $a_2$ y $b_2$. (iv) La normalización ($A_0$ o $2A_0$)
+cambia entre autores, así que los valores de $A_2/A_0$ no siempre son comparables.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures_barras/z2.pdf}
+\caption{$Z_2$ en la galaxia ejemplo (banda $r$). (a) Camino de $Z_2(r)$ en el plano complejo, coloreado por el radio;
+naranja a trazos: la dirección $2\varphi_b$ de la barra. El tramo recto es la barra; el giro, los brazos. (b)
+$A_2/A_0 = |Z_2|$ (gris) y la fuerza alineada $A_2^{\parallel}$ (naranja, ecuación~\ref{eq:a2par}). (c) Giro de la
+fase desde la barra; banda: $\pm 0.1$\,rad. Líneas verticales: fin de la barra por la fase (naranja) y Valeria
+(negra a trazos).}
+\label{fig:z2}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures_barras/suma.pdf}
+\caption{Juguete: una barra (fase fija) y un brazo que nace en su punta (fase que gira). (a) En un radio, las dos
+flechas y su suma: el brazo, más fuerte y casi opuesto, deja una flecha total más corta que cada una. (b) $A_2/A_0$
+de cada componente, el medido ($|Z_b + Z_s|$) y la suma de amplitudes (punteada), que \emph{no} es lo que se mide.
+El hueco cerca del fin de la barra (línea a trazos) aparece por la cancelación.}
+\label{fig:suma}
 \end{figure}
 
 
@@ -734,6 +734,219 @@ $A_n$ acompaña al seno; en otros textos acompaña al coseno. Lo que importa es 
 con el ángulo cero y el seno, la desfasada.
 
 
+\section{Las definiciones del largo}\label{sec:definiciones_largo}
+
+Como la barra no tiene un borde nítido (sección~\ref{sec:contexto}), cada criterio marca un punto distinto de su
+caída. No son errores unos de otros: son definiciones distintas, ordenadas de dentro hacia fuera como en la escalera
+de Erwin (2005), donde el pico de $\varepsilon$ es la cota inferior del largo.
+\begin{itemize}
+\item \textbf{$\aeps$, primer pico de $\varepsilon$} con $\varepsilon \ge 0.25$ y caída posterior de 0.1 (Marinova \&
+Jogee 2007). Mide dónde las isofotas son más alargadas. Se queda corto si el primer pico es un anillo, una lente o una
+barra nuclear resueltos.
+\item \textbf{$r_\phi$, fin de fase}: último radio donde la dispersión acumulada de $\varphi_2$ desde el pico de
+$A_2/A_0$ es $\le 0.1$\,rad (Rosas-Guevara et al. 2022). Mide hasta dónde el $m = 2$ es rígido. Sin tope, se pasa en
+el 70\,\% de las 448 (sección~\ref{sec:otros}).
+\item \textbf{$R_{I_b/I_{ib}}$} (Aguerri et al. 2000; Cuomo et al. 2023, 2025): radio donde el cociente
+barra/interbarra $I_b/I_{ib} = (A_0 + I_2 + I_4 + I_6)/(A_0 - I_2 + I_4 - I_6)$, en la imagen deproyectada, cae a la
+mitad entre su mínimo y su máximo (una especie de FWHM). Usa amplitudes sin fase, así que un brazo que sale de la
+punta cuenta como barra. Marca el borde externo.
+\item \textbf{Valeria} (Alonso et al. 2024): un contorno de brillo fijado a mano. En promedio queda cerca de $\aeps$.
+\end{itemize}
+En la galaxia ejemplo (banda $r$, figura~\ref{fig:largos}): $r_\phi = 11.79\as$, Valeria $14.05\as$,
+$\aeps = 15.41\as$ y $R_{I_b/I_{ib}} = 18.50\as$. El método adoptado, emax\_fase $= \min(\aeps, r_\phi)$, da
+$11.79\as$ (sección~\ref{sec:emax}). En las 98 de Valeria donde se calculó, $R_{I_b/I_{ib}}$ es en mediana $1.38$
+veces emax\_fase, con una dispersión que depende de la galaxia: no hay un factor fijo para pasar de uno al otro.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures_barras/largos.pdf}
+\caption{Las definiciones del largo en la galaxia ejemplo (banda $r$). (a) Un círculo por definición. (b)
+$\varepsilon(a)$ y (c) $I_b/I_{ib}(r)$ medido en círculos del cielo (el $R_{I_b/I_{ib}}$ marcado es el
+deproyectado). emax\_fase coincide aquí con $r_\phi$.}
+\label{fig:largos}
+\end{figure}
+
+
+\part{Método}
+
+\section{El largo: emax\_fase y la selección ponderada}\label{sec:emax}
+
+\textbf{Actualización (17--21 de noviembre).} El largo ya no es solo el primer pico de $\varepsilon$: se le agregó el
+tope de fase. Esta sección reemplaza al punto 2 de la sección~\ref{sec:metodo}.
+
+\subsection{emax\_fase, el método adoptado}
+En cada banda ($r$ y $z$):
+\begin{equation}\label{eq:emax}
+a = \min\big(\aeps,\ r_\phi\big),
+\end{equation}
+con $\aeps$ y $r_\phi$ de la sección~\ref{sec:definiciones_largo}, ambos buscados más allá de $a_{\min}$
+(ecuación~\ref{eq:amin}). $A_2/A_0$ y $\varphi_2$ se suavizan con Savitzky--Golay (ventana 10, orden 2) y se miden en
+anillos de 1\,px en el plano del cielo. El valor final es el promedio de $r$ y $z$. El tope actúa cuando el primer
+pico de $\varepsilon$ ya cae en los brazos: la fase, que es lo que físicamente marca el fin de una estructura rígida,
+corta antes. En las 448: 0.88 a menos del 20\,\% de Valeria (IC95 bootstrap 0.85--0.91), mediana 0.99, 9\,\% cortas y
+3\,\% largas; $r$ y $z$ a menos del 10\,\% en el 89\,\%. De sus 53 fallas, 40 son cortas.
+
+\paragraph{Error (propuesta del panel, 20-nov).} El error de la meseta (sección~\ref{sec:error}) se pensó para el
+primer pico. Para emax\_fase se propone, en dex,
+\begin{equation}
+\sigma^2 = \left(\frac{\Delta_{rz}}{2}\right)^2 + s^2,\qquad s = 0.039\ \text{dex},
+\end{equation}
+con $\Delta_{rz} = |\log a_r - \log a_z|$ y $s$ calibrado por validación cruzada en Valeria; fuera de muestra cubre
+68, 90 y 95\,\% a 1, 2 y $3\sigma$. Además hay una cola de $\sim 5$\,\% de medidas cortas que no es gaussiana. Como
+$s$ se calibró con Valeria, falta recalibrarlo en S$^4$G degradado (sección~\ref{sec:s4g}).
+
+\subsection{La selección ponderada (v2)}
+En vez de quedarse con el primer pico, se puntúan todos los picos de $\varepsilon$ que quedan dentro de la fase
+($a_k \le r_\phi$) con
+\begin{equation}\label{eq:v2}
+\ln L_k = -\frac12\left(\frac{s_{\phi,k}}{0.1\ \text{rad}}\right)^2 - \frac12\left(\frac{\varepsilon_k -
+\varepsilon_{\max}}{0.1}\right)^2 ,
+\end{equation}
+donde $s_{\phi,k}$ es la dispersión de $\varphi_2$ en una corona fija de $2.4\as$ (2 PSF) que termina en el pico y
+$\varepsilon_{\max}$ es la mayor $\varepsilon$ entre los que compiten. Los dos 0.1 vienen de las definiciones (el
+criterio de fase y la caída que define un pico), no se ajustaron. Se elige el pico con mayor $P_k =
+L_k/\sum_j L_j$; si todos quedan fuera de la fase, $a = r_\phi$; si no hay picos, no se mide.
+
+Se fijó antes de evaluar y se corrió una sola vez contra Valeria: 0.883 frente a 0.882 de emax\_fase (gana en 4
+galaxias y pierde en 6, McNemar $p = 0.75$; $-0.4$\,pp, IC95 $[-1.8, +0.9]$); da el mismo largo en el 94\,\% y deja
+3 sin medida. Lo que aporta es $P_{\min}$, el menor $P$ entre $r$ y $z$: con $P_{\min} \ge 0.9$ (367 galaxias) acierta
+el 90\,\%; por debajo (78), el 79\,\%.
+
+\paragraph{No es un likelihood.} Un likelihood es $P(\text{datos} \mid a_{\rm bar})$: la probabilidad de la imagen
+dado un largo, y exige un modelo de cómo se genera la imagen. La ecuación~\eqref{eq:v2} es un \emph{puntaje} sobre
+1--3 picos discretos. Por eso $P$ ordena bien pero no está calibrada (las galaxias con $P_{\min} > 0.99$ aciertan
+0.90, no 0.99), y la dispersión de $P$ entre picos no es un error (cubre el 29\,\% a $\pm 1\sigma$). Además la fase
+entra dos veces (en el tope y en $s_\phi$) y el término de $\varepsilon$ actúa como la regla ``el pico más alto''. Se
+presenta como selección ponderada con bandera $P_{\min}$, no como método bayesiano. Un tratamiento bayesiano de verdad
+necesitaría un modelo generativo de $Z_2(r)$ (sección~\ref{sec:z2}) o de la imagen con la PSF.
+
+\subsection{Otros métodos probados}\label{sec:otros}
+Todos sobre la misma cadena (isofotas, Fourier en círculos, Savitzky--Golay), en las 448 de Valeria:
+\begin{center}
+\small
+\begin{tabular}{llcccc}
+\toprule
+Método & Definición & $<20$\,\% & Mediana & Cortas & Largas \\
+\midrule
+Isofotas & $\aeps$ & 0.88 & 1.00 & 0.07 & 0.05 \\
+Pico de $A_2$ & primer máximo de $A_2/A_0 \ge 0.2$ & 0.38 & 0.76 & 0.58 & 0.05 \\
+Pozo de $A_2$ & primer mínimo tras el pico & 0.32 & 1.26 & 0.13 & 0.55 \\
+Fin de fase & $r_\phi$ & 0.28 & 1.38 & 0.03 & 0.70 \\
+Rosas-Guevara+22 & mín(pozo, $r_\phi$) & 0.41 & 1.15 & 0.14 & 0.45 \\
+Bajada 30\,\% de $A_2$ & & 0.54 & 0.95 & 0.26 & 0.20 \\
+Salida de fase & mín($\aeps$, primer $|\Delta\varphi_2| > 0.1$\,rad) & 0.85 & 0.97 & 0.13 & 0.01 \\
+R0.85 (Gong+26) & $\varepsilon$ cae a $0.85\,\varepsilon_{\max}$ & 0.20 & 1.29 & 0.00 & 0.80 \\
+$R_{I_b/I_{ib}}$ (Cuomo, 98) & sección~\ref{sec:definiciones_largo} & 35/98 & 1.25 & -- & 57/98 \\
+emax\_filtro & picos clasificados por $A_4/A_2$, $|\Delta\varphi_2|$, contraste & 0.82 & -- & -- & -- \\
+\textbf{emax\_fase} & ecuación~\eqref{eq:emax} & \textbf{0.88} & 0.99 & 0.09 & 0.03 \\
+Selección ponderada & ecuación~\eqref{eq:v2} & 0.88 & 0.99 & 0.08 & 0.04 \\
+\bottomrule
+\end{tabular}
+\end{center}
+emax\_filtro cuenta como fallo las 39 galaxias que deja sin medida; con emax\_fase de respaldo empata (McNemar 8
+frente a 9). El techo de cualquier regla que elija entre picos de $\varepsilon$ es 0.91--0.92: emax\_fase ya está
+cerca, y las 40 fallas cortas no se arreglan eligiendo otro pico.
+
+
+\section{El método base: implementación}\label{sec:metodo}
+
+Esta sección resume la implementación; la teoría está en la parte~II y la validación en la parte~IV. El método
+base para correr muestras grandes es:
+\begin{enumerate}
+\item \textbf{Banda $r$.} Es la banda de todo el documento y es más profunda; $z$ empata (sección~\ref{sec:bandas}).
+% \item \textbf{Isofotas y primer pico de $\varepsilon$} con $\varepsilon \ge 0.25$ y una caída posterior de 0.1, buscado
+% desde
+% \begin{equation}\label{eq:amin}
+% a_{\min} = \max\!\left(2\as,\ \frac{1\ \mathrm{kpc}}{s(z)}\right),
+% \end{equation}
+% con $s(z)$ la escala en kpc por segundo de arco. Da $a = \aeps$ y PA $=$ PA$(\aeps)$.
+\item \textbf{Largo: emax\_fase}, $a = \min(\aeps, r_\phi)$ (ecuación~\ref{eq:emax}, sección~\ref{sec:emax}), con
+$\aeps$ el primer pico de $\varepsilon$ ($\varepsilon \ge 0.25$, caída posterior de 0.1) buscado desde
+\begin{equation}\label{eq:amin}
+a_{\min} = \max\!\left(2\as,\ \frac{1\ \mathrm{kpc}}{s(z)}\right),
+\end{equation}
+con $s(z)$ la escala en kpc por segundo de arco. PA $=$ PA$(\aeps)$.
+\item \textbf{Ancho de Fourier}, $W$ a $0.5\,\aeps$ y $0.75\,\aeps$ (barra combinada, ecuación~\ref{eq:comb}).
+\item \textbf{Disco y deproyección.} $\varepsilon_d$ es la mediana de $\varepsilon$ y PA$_d$ el promedio (en ángulo doble)
+de las isofotas con $23.5 < \mu_r < 25$\,mag\,arcsec$^{-2}$ y $a > 1.5\,\aeps$ (si son menos de tres, las tres
+últimas). Se guardan $a$, $W$ y $L$ proyectados y deproyectados, $\varepsilon_d$, PA$_d$, $\Delta\phi$ y $a_{\min}$.
+\item \textbf{Bandera $r/z$.} Se mide también en $z$ y se marca la galaxia si $|a_r/a_z - 1| > 0.15$
+(sección~\ref{sec:bandas}). $z$ no reemplaza a $r$: solo avisa.
+\end{enumerate}
+Lo implementan \code{measure\_image} y \code{measure\_galaxy} en \code{src/measure.py}; la bandera $r/z$ todavía no
+está en el código.
+
+\subsection{El error de la medida}\label{sec:error}
+
+Se reporta \textbf{un solo error por medida}: el tramo de la \emph{meseta} del pico. Son las isofotas contiguas
+al pico con $\varepsilon \ge \varepsilon_{\rm pico} - \sigma_\varepsilon$, donde $\sigma_\varepsilon$ es el error de
+$\varepsilon$ en el pico; su extremo interior y exterior dan $[a_{\rm lo}, a_{\rm hi}]$, con un piso de medio paso
+entre isofotas. Es asimétrico porque el perfil lo es. En las 448:
+\begin{itemize}
+\item $\sigma_a/a$ tiene mediana 0.09 (16--84\,\%: 0.05--0.13).
+\item \textbf{Está calibrado:} la diferencia con Valeria dividida por este error tiene dispersión 1.09 (lo
+esperado es 1), y Valeria cae dentro de $[a_{\rm lo}, a_{\rm hi}]$ en el 60\,\% de las galaxias (68\,\% esperado).
+No está inflado; si algo, se queda un poco corto.
+\item \textbf{Marca las dudosas:} con $\sigma_a/a > 0.3$ hay 8 galaxias y el 62\,\% falla frente a Valeria
+(11\,\% en el resto). Se usa como bandera ``revisar''.
+\end{itemize}
+
+\paragraph{El ruido de la imagen es menor.} Se sumó a la imagen $r$ ruido gaussiano con la varianza de DESI
+(\code{ivar}) 20 veces y se volvió a medir, en 100 de las 448. Como la imagen ya tiene ruido, la dispersión se
+divide por $\sqrt{2}$. El error por ruido es 1.5\,\% de $a$ (16--84\,\%: 0.6--2.5\,\%) y 1.6\,\% de $W$; en 16 de
+las 100 el pico no se mueve nunca y solo en 4 salta más de un 20\,\%. Queda contenido en la meseta y basta
+mencionarlo.
+
+\paragraph{Lo que se descartó.} (1) Monte Carlo sobre el perfil (ruido independiente en cada $\varepsilon$): crea
+picos falsos antes de la barra, porque el error de isofotas vecinas está correlacionado. (2) El paso entre isofotas
+como atajo del error por ruido: es tres veces mayor que éste. (3) La dispersión entre definiciones del largo (caída
+de $\varepsilon$, giro del PA o de la fase de $m=2$, caída de $A_2$): no es un error sino una cota superior; en la
+galaxia ejemplo todas caen en $18.7$--$19.9\as$, por fuera del pico ($15.4\as$) y de Valeria ($14.05\as$).
+
+\subsection{Qué necesita una lista de galaxias}\label{sec:lista}
+
+Para medir basta la posición. \textbf{RA y DEC} son obligatorios: con ellos se baja el recorte de Legacy y todo
+lo demás (cielo, máscara, centro, isofotas, Fourier, disco) sale de la imagen. \textbf{$z$ es opcional}: sin él,
+$a$, $W$ y PA salen en segundos de arco y $a_{\min} = 2\as$, pero no hay $L$ en kpc ni mínimo de 1\,kpc. El
+\code{SHAPE\_R} de Tractor solo fija el lado del recorte (8 radios efectivos, entre 128 y 1024 píxeles; en la
+muestra de 27\,283, la mediana es 173 píxeles). Sin él hay que elegir el lado de otra forma (pendiente).
+
+\subsection{Por qué un mínimo en kpc}
+
+En galaxias cercanas $2\as$ es muy poco: el primer pico de $\varepsilon$ es una estructura nuclear resuelta (anillo,
+lente o barra nuclear, de pocos cientos de pc) y la barra queda corta. Se probó con 30 barras de S$^4$G
+(Herrera-Endoqui et al. 2015) medidas en DESI con este método, con escalas de $\sim 0.14$\,kpc por segundo de arco:
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+$R_{\min}$ & S$^4$G a menos del 20\,\% (de 30) & Mediana / S$^4$G & 448: a menos del 20\,\% \\
+\midrule
+solo $2\as$ & 7 & 0.62 & 88.4\,\% \\
+0.75\,kpc & 12 & 0.81 & 88.4\,\% \\
+1\,kpc & 14 & 0.93 & 88.4\,\% \\
+1.25\,kpc & 13 & 0.95 & 88.6\,\% \\
+2\,kpc & 11 & 1.20 & 88.6\,\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+Con 1\,kpc se duplican los aciertos en S$^4$G y ninguna de las 448 cambia: están a $z = 0.012$--$0.093$, donde
+$2\as$ ya es más de 1\,kpc (el mínimo en kpc solo actúa a $z < 0.025$). La barra más corta de Valeria mide 1.96\,kpc,
+así que el límite no quita barras reales; por encima de 1.5--2\,kpc sí empieza a saltárselas. Las que siguen
+fallando en S$^4$G son sobre todo barras de galaxias tardías (Sd, Sm), donde la propia medida visual de S$^4$G y la
+de su perfil de elipticidad difieren hasta en un factor 2.
+
+A $z = 0.1$, en cambio, el límite es $2\as = 3.8$\,kpc: no se pueden medir barras más cortas. Por eso se guarda
+$a_{\min}$ de cada galaxia, para tener en cuenta ese sesgo al comparar muestras.
+
+\subsection{La deproyección, validada con S$^4$G}
+
+El \code{SHAPE} de Tractor no sirve para el disco: en las barradas sigue a la barra (difiere de ella en
+$4.7^\circ$ en mediana). Las isofotas externas sí: en las 448 el factor de deproyección
+$a_{\rm dep}/a$ tiene mediana 1.09. En las mismas 30 de S$^4$G, el factor que se obtiene con el disco medido en DESI
+dividido por el que da la orientación de S$^4$G tiene mediana 0.98 (16--84\,\%: 0.90--1.04) y el 93\,\% queda a
+menos del 20\,\%.
+
+
 \section{La barra combinada}\label{sec:combinada}
 
 Fourier da un ancho sin bulbo, pero su largo por la fase se pasa en muchas galaxias (sección~\ref{sec:resultados}).
@@ -757,6 +970,41 @@ barra. Los dos métodos entregan números ($a$, $W$, PA) y las elipses son solo 
 trazos). (b) Contorno a media altura de la imagen solo-barra. (c) Barras con los parámetros de cada método:
 isofotas (azul), Fourier (naranja) y combinada (morado); círculos: extremos de Valeria.}
 \label{fig:contornos}
+\end{figure}
+
+
+\section{El método de Alonso et al. (2024)}\label{sec:paper}
+
+Alonso et al. (2024) midieron las barras de 300 galaxias (150 en pares y 150 de control) sobre imágenes JPG de
+SDSS de $500\times500$ píxeles a $0.30\as$/px:
+\begin{enumerate}
+\item Identifican \emph{a ojo} el ángulo de la barra y giran la imagen para dejarla sobre el eje $x$.
+\item Atenúan el canal azul, suavizan con un núcleo gaussiano, pasan a gris y normalizan entre 0 y 1.
+\item Marcan \emph{a mano} cuatro puntos: A y B en las puntas de la barra sobre el perfil en $x$, C y D en sus
+bordes sobre el perfil en $y$, los dos perfiles por el centro.
+\item Promedian el brillo de los cuatro puntos, $I_c = \tfrac14(I_A + I_B + I_C + I_D)$, y toman el contorno
+$I(x,y) = I_c$ como la barra: su extensión en $x$ es $2a$ y en $y$ es $2b$.
+\item Entrenan una ResNet50 para reproducir el ángulo (error $\sim 2^\circ$) y una red densa que, a partir de los
+perfiles en $x$ e $y$, predice el nivel $I_c$. Con ellas miden el resto de la muestra.
+\end{enumerate}
+El paper \textbf{no deproyecta}: limita la muestra a galaxias de cociente de ejes $b/a > 0.4$ (casi de frente),
+solo gira la imagen para dejar la barra sobre $x$ y reporta el cociente de ejes de la barra como
+\emph{proyectado}. Las redes \emph{imitan} el criterio de quien marcó: no hay una definición física del fin de la barra. El paper no
+compara con métodos estándar ni discute el efecto del bulbo.
+
+La figura~\ref{fig:paper} reproduce el procedimiento en la galaxia ejemplo con los extremos que midió Valeria
+($a = 14.05\as$, $b = 4.83\as$). El contorno resultante tiene semiejes $13.8\as$ y $4.85\as$, pero no es una
+barra: es una S que sigue el arranque de los brazos. Además, C y D están sobre el perfil \emph{que pasa por el
+centro}, donde domina el bulbo: el ancho mide hasta dónde el bulbo y el disco son más brillantes que $I_c$, no el
+grosor de la barra.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures_barras/paper.pdf}
+\caption{Método de Alonso et al. (2024) en la galaxia ejemplo (TARGETID 39627835815496281, $z = 0.039$), sobre
+la imagen FITS de DESI suavizada. (a) Imagen girada con la barra sobre $x$, los cuatro puntos y el contorno al
+nivel promedio (naranja). (b) Perfiles por el centro en $x$ (arriba) y en $y$ (abajo), con el nivel promedio.}
+\label{fig:paper}
 \end{figure}
 
 
@@ -825,6 +1073,45 @@ El ajuste se hace \emph{galaxia por galaxia}: es lento, necesita valores inicial
 incluir, y en barras chicas falla con frecuencia. Por eso no forma parte del pipeline. Sirve para dos cosas: confirma
 el ángulo de las isofotas ($133.8^\circ$ frente a $130.8^\circ$, y no los $120.5^\circ$ de Fourier) y, en el panel
 (d), confirma que la barra combinada sigue siendo la que mejor delimita la barra visible.
+
+
+\part{Validación}
+
+\section{S$^4$G: nativo y degradado}\label{sec:s4g}
+
+\paragraph{Por qué degradar.} Para saber si un método acierta hacen falta galaxias cuya respuesta se conoce. S$^4$G
+(Sheth et al. 2010) la da: el semilargo visual de Herrera-Endoqui et al. (2015), medido a 3.6\,$\mu$m. Pero sus
+galaxias están cerca: la barra ocupa $\sim 18$ PSF (mediana) y se ven anillos, lentes y barras nucleares que en las
+barras de 3--15$\as$ de DESI ($\sim$3--12 PSF) se borran. Validar en S$^4$G tal cual es examinar el método en un
+problema distinto del que va a resolver. Degradar es \emph{alejar} la galaxia a propósito: se reduce la escala hasta
+que la barra mide 4, 6 o $10\as$, se convoluciona con la PSF de DESI y se agrega su ruido. La galaxia y la referencia
+son las mismas; solo cambia la calidad de imagen, que pasa a ser la de la muestra.
+
+\paragraph{Resultados (emax\_fase).} En S$^4$G nativo acierta el 45\,\% (39\,\% cortas). Las mismas galaxias,
+degradadas a 4, 6 y $10\as$, aciertan 71, 60 y 61\,\%: 87\,\% en las tempranas y 46\,\% en las tardías. El sesgo
+hacia barras cortas está casi todo en las tardías ($-0.048$, $-0.061$ y $-0.125$\,dex a 4, 6 y $10\as$, frente a
+$-0.008$, $-0.014$ y $-0.024$ en las tempranas).
+
+\paragraph{Por qué falla con barras muy resueltas, no ``a $z$ bajo''.} En una imagen nítida aparecen estructuras
+dentro de la barra; cada una da su propio pico de $\varepsilon$ y la regla del primer pico se queda con el interno.
+En S$^4$G nativo las cortas suben con el tamaño de la barra:
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Semilargo S$^4$G & Acierto & Cortas & Mediana medido/ref \\
+\midrule
+$< 15\as$ & 0.51 & 0.14 & 1.02 \\
+$15$--$30\as$ & 0.40 & 0.44 & 0.86 \\
+$> 30\as$ & 0.45 & 0.52 & 0.77 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Lo que importa no es la distancia sino cuántas PSF mide la barra frente a su subestructura: en Valeria, a la
+resolución de DESI, el acierto no cambia con el tamaño (las barras de $12$--$30\as$ aciertan 0.96). Parte de la falla
+en tardías es de banda: a 3.6\,$\mu$m las barras tardías se ven más largas que en el óptico.
+
+\paragraph{Pendiente.} Correr la selección ponderada, emax\_filtro y $R_{I_b/I_{ib}}$ en S$^4$G degradado (con McNemar
+por galaxia y separando tempranas y tardías), y calibrar ahí el piso del error.
 
 
 \section{Resultados}\label{sec:resultados}
@@ -1030,6 +1317,8 @@ semilargo). Abajo: 5 galaxias ciegas de DESI DR1, sin referencia.}
 \end{figure}
 
 
+\part{Cierre}
+
 \section{Errores encontrados y cómo se corrigieron}\label{sec:errores}
 
 La primera corrida sobre las 157 galaxias en común con Valeria dio mediana correcta pero muchos casos lejísimos.
@@ -1102,6 +1391,10 @@ ojo se ve $\sim 11\as$, que es lo que da la fase de Fourier. La cota superior $a
 versiones de validación (\code{checks/}) pero no está en el código simplificado.
 \item \textbf{Tamaño normalizado y fuerza.} Para comparar pares y control hace falta el largo normalizado por el
 tamaño de la galaxia y comparar a igual masa (sección~\ref{sec:contexto}); falta elegir el radio de normalización.
+\item \textbf{Fuerza alineada $A_2^{\parallel}$} (ecuación~\ref{eq:a2par}): fijar un criterio de caída sin mirar a
+Valeria y compararla con el tope de fase en Valeria y S$^4$G degradado.
+\item \textbf{S$^4$G degradado completo} con la selección ponderada, emax\_filtro y $R_{I_b/I_{ib}}$; calibrar ahí el
+error (sección~\ref{sec:s4g}).
 \end{itemize}
 
 
@@ -1139,11 +1432,14 @@ Alonso, S., Vera-Rueda, M., Coldwell, G., Duplancic, F., \& Mesa, V. 2024, arXiv
 Cuomo, V. 2025, Galactic bars and their influence on galaxy evolution, clases 2--5, Formación y Evolución de
 Galaxias, Universidad de La Serena.\\
 Cuomo, V., et al. 2020, A\&A, 641, A111.\\
+Cuomo, V., et al. 2023, A\&A (Virgo; \code{docs/papers/aa47500-23.pdf}; verificar en ADS).\\
+Cuomo, V., et al. 2025, arXiv:2509.23460.\\
 Elmegreen, B. G., \& Elmegreen, D. M. 1985, ApJ, 288, 438 (verificar en ADS).\\
 de Vaucouleurs, G. 1959, Handbuch der Physik, 53, 275.\\
 Erwin, P. 2005, MNRAS, 364, 283.\\
 Erwin, P. 2015, ApJ, 799, 226.\\
 Gadotti, D. A. 2008, MNRAS, 384, 420.\\
+Gong, et al. 2026, arXiv:2611.19884 (verificar autores en ADS).\\
 Herrera-Endoqui, M., Díaz-García, S., Laurikainen, E., \& Salo, H. 2015, A\&A, 582, A86.\\
 Hilmi, T., et al. 2020, MNRAS, 497, 933.\\
 Hubble, E. P. 1926, ApJ, 64, 321.\\
@@ -1151,6 +1447,7 @@ Jedrzejewski, R. I. 1987, MNRAS, 226, 747.\\
 Marinova, I., \& Jogee, S. 2007, ApJ, 659, 1176.\\
 Ohta, K., Hamabe, M., \& Wakamatsu, K. 1990, ApJ, 357, 71 (verificar en ADS).\\
 Martínez-Valpuesta, I., et al. 2017, MNRAS, 464, 1502.\\
+Rosas-Guevara, Y., et al. 2022, MNRAS (\code{docs/papers/stac816.pdf}; verificar en ADS).\\
 Peng, C. Y., Ho, L. C., Impey, C. D., \& Rix, H.-W. 2002, AJ, 124, 266.\\
 Sheth, K., et al. 2010, PASP, 122, 1397.\\
 Walmsley, M., et al. 2023, MNRAS, 526, 4768.\\
