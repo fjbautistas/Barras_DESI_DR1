@@ -2,7 +2,7 @@
 Method vs data: our measurements on the same SDSS images as the reference
 (method only), on DESI vs SDSS (data only) and on DESI vs the reference
 (both). Median ratio, half 16–84 % range and fraction within 20 % for the
-semi-length a_bar, the Fourier width W_bar and the isophote width 2 b_iso.
+semi-length a_bar, the width W_bar = 2 b_bar and the isophote width 2 b_iso (tables with --all-columns).
 
 Usage:
     python tools/compare_surveys.py --desi outputs/bars/bars_reference_desi.parquet \\
@@ -35,7 +35,7 @@ def main():
     tabs = {}
     for name, path in (("desi", args.desi), ("sdss", args.sdss)):
         t = pd.read_parquet(path)
-        t["W_iso"] = 2 * t["b_iso"]
+        t["W_iso"], t["W_bar"] = 2 * t["b_iso"], 2 * t["b_bar"]
         tabs[name] = t.set_index("TARGETID")[COLS]
     r = pd.read_parquet(args.reference).set_index("TARGETID")
     tabs["ref"] = pd.DataFrame({"a_bar": r.a_ref, "W_bar": 2 * r.b_ref, "W_iso": 2 * r.b_ref})

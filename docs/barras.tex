@@ -20,7 +20,7 @@
 \title{Medir el tamaño de una barra en DESI DR1\\[2pt]
 \large Isofotas, Fourier y descomposición 2D frente al método de Alonso et al. (2024)}
 \author{Frank Bautista}
-\date{15 de noviembre de 2026; reordenado el 21 de noviembre}
+\date{15 de noviembre de 2026; reordenado el 21 de noviembre; actualizado el 30 de noviembre}
 
 \begin{document}
 \maketitle
@@ -36,16 +36,25 @@
 % isofotas y el de Valeria incluyen el bulbo y coinciden ($0.97$); el de Fourier no lo incluye y es la mitad. Se
 % documentan los errores encontrados por el camino, cómo se corrigieron y qué queda pendiente: barras de pocos
 % segundos de arco, la deproyección y las máscaras.
-Se explica cómo se mide el largo, el ancho y la orientación de una barra en las imágenes $r$ de DESI Legacy, sin
-aprendizaje automático. El largo y el ángulo salen del ajuste de isofotas (el primer pico de la elipticidad,
-buscado más allá de $\max(2\as, 1\,{\rm kpc})$); el ancho, de la descomposición de Fourier de la luz, que separa
-la barra del bulbo y el disco. El disco de las isofotas externas da la deproyección, validada con S$^4$G. El error
-del largo es el tramo donde la elipticidad no se distingue del pico (9\,\% en mediana); el ruido de la imagen
-aporta menos del 2\,\%. En las 448 barras de Alonso et al. (2024), el largo coincide con el suyo (mediana del
-cociente $1.01$, el 88\,\% a menos del 20\,\%) y las diferencias tienen el tamaño del error. La
-documento va en cinco partes: contexto, teoría (isofotas, Fourier y el coeficiente complejo $Z_2$, y las
-definiciones del largo), método (emax\_fase, que agrega al pico de $\varepsilon$ el tope de fase), validación
-(Valeria y S$^4$G nativo y degradado) y cierre.
+% Se explica cómo se mide el largo, el ancho y la orientación de una barra en las imágenes $r$ de DESI Legacy, sin
+% aprendizaje automático. El largo y el ángulo salen del ajuste de isofotas (el primer pico de la elipticidad,
+% buscado más allá de $\max(2\as, 1\,{\rm kpc})$); el ancho, de la descomposición de Fourier de la luz, que separa
+% la barra del bulbo y el disco. El disco de las isofotas externas da la deproyección, validada con S$^4$G. El error
+% del largo es el tramo donde la elipticidad no se distingue del pico (9\,\% en mediana); el ruido de la imagen
+% aporta menos del 2\,\%. En las 448 barras de Alonso et al. (2024), el largo coincide con el suyo (mediana del
+% cociente $1.01$, el 88\,\% a menos del 20\,\%) y las diferencias tienen el tamaño del error. La
+% documento va en cinco partes: contexto, teoría (isofotas, Fourier y el coeficiente complejo $Z_2$, y las
+% definiciones del largo), método (emax\_fase, que agrega al pico de $\varepsilon$ el tope de fase), validación
+% (Valeria y S$^4$G nativo y degradado) y cierre.
+Se explica cómo se mide el largo, el ancho y la orientación de una barra en las imágenes $r$ y $z$ de DESI Legacy,
+sin aprendizaje automático. El largo es el primer pico de la elipticidad de las isofotas, con tope donde la fase del
+modo $m = 2$ deja de ser constante (emax\_fase). El ancho es el FWHM de la imagen menos su luz axisimétrica, en cuatro
+cortes a través de la barra. Los dos son observados: proyectados en el cielo y con el seeing incluido; su error es la
+$\sigma$ del PSF de cada imagen. En las 448 barras de Alonso et al. (2024), el largo coincide con el suyo en el
+88.6\,\% ($r$) y 89.1\,\% ($z$) a menos del 20\,\%; el ancho es en mediana 1.7 veces el PSF, así que DESI no resuelve
+el ancho de la mayoría. El catálogo tiene 14 columnas, una fila por galaxia y banda (sección~\ref{sec:estado}). El
+documento va en cinco partes: contexto, teoría (isofotas, Fourier y el coeficiente complejo $Z_2$, y las definiciones
+del largo), método, validación (Valeria y S$^4$G nativo y degradado) y cierre.
 \end{abstract}
 
 \tableofcontents
@@ -278,7 +287,7 @@ de los brazos (figura~\ref{fig:contornos}a), y la elipse que la resume se alarga
 
 \subsection{El ajuste, paso a paso}\label{app:isofotas}
 
-Esta subsección detalla lo que hace \code{src/isophotes.py} con \code{photutils} (Jedrzejewski 1987). La
+Esta subsección detalla lo que hace \code{barras/isophotes.py} con \code{photutils} (Jedrzejewski 1987). La
 figura~\ref{fig:iteracion} sigue el ajuste de una isofota real de la galaxia ejemplo, en $a = 5\as$.
 
 \begin{figure}[t]
@@ -786,7 +795,7 @@ pico de $\varepsilon$ ya cae en los brazos: la fase, que es lo que físicamente 
 corta antes. En las 448: 0.88 a menos del 20\,\% de Valeria (IC95 bootstrap 0.85--0.91), mediana 0.99, 9\,\% cortas y
 3\,\% largas; $r$ y $z$ a menos del 10\,\% en el 89\,\%. De sus 53 fallas, 40 son cortas.
 
-\paragraph{Error (propuesta del panel, 20-nov).} El error de la meseta (sección~\ref{sec:error}) se pensó para el
+\paragraph{Error (propuesta del panel, 20-nov; reemplazada el 30-nov por la sección~\ref{sec:error_psf}).} El error de la meseta (sección~\ref{sec:error}) se pensó para el
 primer pico. Para emax\_fase se propone, en dex,
 \begin{equation}
 \sigma^2 = \left(\frac{\Delta_{rz}}{2}\right)^2 + s^2,\qquad s = 0.039\ \text{dex},
@@ -848,7 +857,165 @@ frente a 9). El techo de cualquier regla que elija entre picos de $\varepsilon$ 
 cerca, y las 40 fallas cortas no se arreglan eligiendo otro pico.
 
 
+\section{El método y el catálogo al 30 de noviembre}\label{sec:estado}
+
+Esta sección resume el método tal como está hoy en \code{barras/}. Reemplaza al ancho de Fourier
+(sección~\ref{sec:combinada}), al error de la meseta y al de la propuesta del panel (secciones~\ref{sec:error}
+y~\ref{sec:emax}) y a la tabla combinada $r+z$. El largo no cambió: en las 448, $a$, PA, el disco, $R_{50}$ y $R_{90}$
+salen idénticos a la versión validada, y el acuerdo con Valeria sigue en 88.6\,\% ($r$) y 89.1\,\% ($z$) a menos del
+20\,\%.
+
+\subsection{Los pasos}
+En cada banda pedida ($r$, $z$ o las dos):
+\begin{enumerate}
+\item \textbf{Recorte y PSF.} Se baja el FITS de Legacy y, junto con él, el FWHM del PSF en esa posición: el
+\code{psfsize} de la fuente Tractor DR10 de la galaxia, que el visor de Legacy entrega en una tabla. Se guarda en un
+archivo al lado del recorte, así se pide una sola vez. El FITS no lo trae en su encabezado. En las 448 la mediana es
+$1.45\as$ en $r$ (0.98--2.38) y $1.26\as$ en $z$ (0.94--1.98).
+\item \textbf{Isofotas}, del centro hacia afuera con paso geométrico de 5\,\%, hasta el borde de la galaxia: en las
+448, una mediana de 91 isofotas por galaxia en $r$ (71--117) y 88 en $z$.
+\item \textbf{Largo}, $a = \min(\aeps, r_\phi)$ (ecuación~\ref{eq:emax}), sin cambios.
+\item \textbf{Ancho} en la imagen menos su luz axisimétrica, $I - A_0(r)$ (sección~\ref{sec:ancho_obs}).
+\item \textbf{Tamaño de la galaxia}: $R_{50}$ y $R_{90}$ Petrosianos en círculos, como SDSS (validados contra SDSS:
+0.987 y 0.977).
+\item \textbf{Banderas} (sección~\ref{sec:bits}).
+\end{enumerate}
+Todo es \emph{observado}: proyectado en el cielo y con el seeing incluido.
+
+\subsection{El ancho observado}\label{sec:ancho_obs}
+El ancho de Fourier ($m = 2, 4, 6$) daba $W \approx 0.45\,a$ en todas las galaxias: no tenía información propia. Ahora
+se resta a la imagen la luz que es igual en todas las direcciones, $A_0(r)$ (bulbo y disco), y en lo que queda se mide
+el FWHM en cuatro cortes perpendiculares a la barra, a $\pm 0.5\,a$ y $\pm 0.75\,a$; cada corte promedia 5 líneas
+paralelas de 1\,px y los píxeles enmascarados quedan fuera. Los dos cruces de la mitad del máximo se interpolan
+(antes se contaban píxeles enteros, en saltos de $0.26\as$, un 10\,\% de un ancho de $2.5\as$). El semiancho es
+$b = W/2$.
+
+\paragraph{No se corrige por seeing.} La resta en cuadratura, $W = \sqrt{W_{\rm obs}^2 - {\rm FWHM}_{\rm PSF}^2}$, es
+exacta solo si la barra y el PSF son gaussianos. En 24 galaxias simuladas (disco, bulbo y barra) con PSF de 1.3, 1.8 y
+$2.2\as$, acierta a $\pm 5$\,\% cuando $W_{\rm obs} \ge 2.4$\,PSF, donde la corrección no hace falta, y se equivoca
+entre $-10$ y $-79$\,\% cerca del límite, donde haría falta. El panel (experta en barras, experto en imágenes, referee
+y generalista) coincidió: entregar lo observado y el PSF.
+
+\paragraph{Qué tan resuelto está.} En las 448, el ancho es pocas veces el PSF:
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+ & 10\,\% & 25\,\% & mediana & 75\,\% & 90\,\% \\
+\midrule
+$W_{\rm obs}$/PSF ($r$) & 1.2 & 1.4 & 1.7 & 2.1 & 2.7 \\
+$W_{\rm obs}$/PSF ($z$) & 1.3 & 1.5 & 1.9 & 2.3 & 2.7 \\
+$W_{\rm obs}/a$ ($r$) & 0.33 & 0.36 & 0.40 & 0.45 & 0.49 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Solo el 13\,\% ($r$) y el 17\,\% ($z$) tiene $W_{\rm obs} \ge 2.5$\,PSF. A la distancia de esta muestra, DESI no
+resuelve el ancho de la mayoría de las barras: es un resultado, y por eso el catálogo entrega el PSF junto al ancho.
+
+\subsection{El error}\label{sec:error_psf}
+El error de $a$ y de $b$ es la $\sigma$ del PSF:
+\begin{equation}\label{eq:error_psf}
+\sigma_a = \sigma_b = \frac{{\rm FWHM}_{\rm PSF}}{2.355}.
+\end{equation}
+Es la escala en que el seeing borronea un borde: no se sabe dónde termina la barra, ni dónde está su borde, con más
+precisión que eso. Cambia de galaxia en galaxia, no requiere simular nada y escala a millones de galaxias. Se probó con
+la diferencia entre $r$ y $z$, que es la misma barra medida dos veces:
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+ & $|r - z|$ dentro de $1\sigma$ & dentro de $2\sigma$ & mediana $|r - z|$ & mediana $\sigma$ \\
+\midrule
+Largo $a$ & 90\,\% & 96\,\% & $0.24\as$ & $0.61\as$ \\
+Semiancho $b$ & 99\,\% & 100\,\% & $0.07\as$ & $0.61\as$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Es algo conservador. Reemplaza al 3\,\% constante, que no decía nada de cada galaxia.
+
+\subsection{Banderas}\label{sec:bits}
+Una sola columna, \code{BAR\_BITS}, suma de bits; 0 es una medida limpia:
+\begin{center}
+\begin{tabular}{rlcc}
+\toprule
+Bit & Significado & $r$ & $z$ \\
+\midrule
+1 & la fase cortó el pico de $\varepsilon$ ($a = r_\phi < \aeps$) & 54 & 40 \\
+2 & más de un pico candidato de $\varepsilon$ dentro de la fase: mirar la galaxia & 69 & 55 \\
+4 & disco inclinado más de $70^\circ$ & 0 & 2 \\
+8 & $|a_r/a_z - 1| > 0.15$ (solo si se miden las dos bandas) & 38 & 38 \\
+16 & ningún pico de $\varepsilon$ cumple los criterios: el largo es el respaldo & 4 & 7 \\
+\midrule
+0 & limpias & 302 & 323 \\
+\bottomrule
+\end{tabular}
+\end{center}
+El bit de ancho no resuelto se quitó: con el PSF en la tabla, el usuario lo ve directamente.
+
+\subsection{El catálogo}\label{sec:catalogo}
+\code{measure\_bars --band r|z|rz} entrega directamente la tabla final, una fila por galaxia y banda, con 14
+columnas. RA, DEC y $z$ se copian de la lista de entrada, para que la tabla sirva sola (pedido del referee).
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Columna & Qué es \\
+\midrule
+\code{TARGETID}, \code{RA}, \code{DEC}, \code{Z} & identificador, posición [$^\circ$] y corrimiento al rojo \\
+\code{BAND} & banda ($r$ o $z$) \\
+\code{A\_OBS}, \code{A\_OBS\_ERR} & semilargo observado y su error (ecuación~\ref{eq:error_psf}) [$''$] \\
+\code{B\_OBS}, \code{B\_OBS\_ERR} & semiancho observado y su error [$''$] \\
+\code{PA\_BAR} & orientación de la barra [$^\circ$, de norte a este] \\
+\code{PSF} & FWHM del seeing en esa imagen [$''$] \\
+\code{R50}, \code{R90} & radios Petrosianos de la galaxia [$''$] \\
+\code{BAR\_BITS} & banderas (sección~\ref{sec:bits}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Con \code{--all-columns} se guarda además todo lo que calcula \code{measure\_image} ($\aeps$, $r_\phi$, centro, disco,
+deproyectados), para revisar el método. Los kpc salen de $z$ (ecuación~\ref{eq:kpc}).
+
+\subsection{Tiempo}
+El ajuste de isofotas es el 99\,\% del tiempo: entre 6 y 26\,s por galaxia y banda en un núcleo. Las 448 en $r$ y $z$
+tomaron 31\,min con 8 núcleos; volver a medirlas con las isofotas guardadas (\code{--reuse-iso}), 12\,s. Para 8
+millones de galaxias en dos bandas serían unas 70\,000 horas de CPU.
+
+\subsection{La figura de cada galaxia}
+\code{tools/steps.py: show\_method} dibuja el método en una columna (figura~\ref{fig:vertical}): la imagen con la barra
+sobre $x$, $\varepsilon$ con su pico, $A_2/A_0$ y la dispersión de la fase con su fin, todo contra la distancia al
+centro a lo largo de la barra. Las verticales sólidas son la barra de cada banda (los dos primeros colores del estilo
+activo: $r$ y $z$ salen igual en todas las figuras); la franja va del pico de $A_2$ al fin de fase, solo en las filas de la fase; las horizontales punteadas son
+los umbrales de cada criterio (0.25, 0.2 y 0.1\,rad). La referencia visual (negra a trazos, círculo en las imágenes de
+abajo) y la de Wang \& Zhou (2025) se dibujan solo si se dan. Abajo va la imagen de cada banda tal como se observa, con
+su barra punteada (semiejes $a$ y $b$); encima de cada una, $a$ y $b$ con el error en la última cifra,
+$8.1(6)'' = 8.1 \pm 0.6''$, en kpc si hay $z$, y el PSF. Con \code{horizontal=True} los mismos paneles van en una
+fila, para el notebook.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\textwidth]{figures_barras/metodo_vertical_0.png}\hfill
+\includegraphics[width=0.48\textwidth]{figures_barras/metodo_vertical_1.png}
+\caption{El método en una columna (\code{show\_method}). Izquierda: galaxia ejemplo, la fase corta el pico de
+$\varepsilon$ en las dos bandas ($a = 11.8''$ en $r$, $12.1''$ en $z$; Valeria $14.1''$). Derecha: una galaxia al
+azar de las 448 ($8.1''$ y $8.2''$; Valeria $8.3''$). Abajo, la imagen de cada banda tal como se observa, con su barra
+punteada, el círculo de la referencia visual y, encima, sus valores.}
+\label{fig:vertical}
+\end{figure}
+
+\subsection{Pendientes de esta versión}
+\begin{itemize}
+\item $a_{\min} = \max(2\as, 2\,{\rm PSF})$: hoy es $2\as$ fijo, pensado para un PSF de $1.3\as$; en el norte llega a
+$2.4\as$. Cambiarlo mueve el largo validado: verlo con datos antes.
+\item El seeing también afecta al largo en barras chicas; borronear galaxias bien resueltas del sur hasta el PSF del
+norte daría cuánto.
+\item Comparar el ancho entre $r$ y $z$ y entre norte y sur en toda la muestra.
+\item El PSF se lee de la página del visor (HTML, no JSON documentado): si cambia el formato, hay que ajustar
+\code{psf\_fwhm}.
+\end{itemize}
+
+
 \section{El método base: implementación}\label{sec:metodo}
+
+\textbf{Versión anterior.} Lo que sigue es el método hasta el 21 de noviembre; lo vigente está en la
+sección~\ref{sec:estado}.
 
 Esta sección resume la implementación; la teoría está en la parte~II y la validación en la parte~IV. El método
 base para correr muestras grandes es:
@@ -873,10 +1040,12 @@ de las isofotas con $23.5 < \mu_r < 25$\,mag\,arcsec$^{-2}$ y $a > 1.5\,\aeps$ (
 \item \textbf{Bandera $r/z$.} Se mide también en $z$ y se marca la galaxia si $|a_r/a_z - 1| > 0.15$
 (sección~\ref{sec:bandas}). $z$ no reemplaza a $r$: solo avisa.
 \end{enumerate}
-Lo implementan \code{measure\_image} y \code{measure\_galaxy} en \code{src/measure.py}; la bandera $r/z$ todavía no
+Lo implementan \code{measure\_image} y \code{measure\_galaxy} en \code{barras/measure.py}; la bandera $r/z$ todavía no
 está en el código.
 
 \subsection{El error de la medida}\label{sec:error}
+
+\textbf{Reemplazado (30-nov)} por el error del PSF, sección~\ref{sec:error_psf}.
 
 Se reporta \textbf{un solo error por medida}: el tramo de la \emph{meseta} del pico. Son las isofotas contiguas
 al pico con $\varepsilon \ge \varepsilon_{\rm pico} - \sigma_\varepsilon$, donde $\sigma_\varepsilon$ es el error de
@@ -948,6 +1117,8 @@ menos del 20\,\%.
 
 
 \section{La barra combinada}\label{sec:combinada}
+
+\textbf{Reemplazado (30-nov):} el ancho se mide ahora en la imagen menos $A_0$ (sección~\ref{sec:ancho_obs}).
 
 Fourier da un ancho sin bulbo, pero su largo por la fase se pasa en muchas galaxias (sección~\ref{sec:resultados}).
 Las isofotas dan un largo que coincide con Valeria, pero un ancho inflado. La barra que se usa combina lo mejor de
@@ -1375,10 +1546,13 @@ siendo provisorio. El mínimo de 1\,kpc (sección~\ref{sec:metodo}) solo resuelv
 galaxias cercanas.
 % \item \textbf{Errores.} Falta el error de cada medida: para $a$, el tramo donde $\varepsilon$ es compatible con el
 % pico; para $W$, la dispersión entre cortes; la deproyección, por Monte Carlo.
-\item \textbf{Errores en el código.} El error de la meseta (sección~\ref{sec:error}) está probado pero no en
-\code{src/}; falta decidir cómo se lleva a $W$.
-\item \textbf{Salida.} Falta el catálogo corto (TARGETID, RA, DEC, $z$, $a$, $L$, $W$ con errores, PA y una
-columna de calidad) y el visualizador por galaxia.
+% \item \textbf{Errores en el código.} El error de la meseta (sección~\ref{sec:error}) está probado pero no en
+% \code{barras/}; falta decidir cómo se lleva a $W$.
+% \item \textbf{Salida.} Falta el catálogo corto (TARGETID, RA, DEC, $z$, $a$, $L$, $W$ con errores, PA y una
+% columna de calidad) y el visualizador por galaxia.
+\item \textbf{Resolución y seeing (30-nov).} Ver los pendientes de la sección~\ref{sec:estado}.
+\item \textbf{Visualizador por galaxia.} Un script que, con la lista y un \code{TARGETID}, haga la figura del
+método (figura~\ref{fig:vertical}) o la caja sobre la imagen.
 \item \textbf{Lista sin \code{SHAPE\_R}.} Elegir el lado del recorte sin Tractor (sección~\ref{sec:lista}).
 \item \textbf{Máscaras.} Las estrellas superpuestas a la galaxia y los artefactos (trazas de satélite) no se
 enmascaran; la mediana los atenúa. Se probará GLIDErS (Erostegui), que enmascara estrellas superpuestas y
@@ -1407,15 +1581,15 @@ error (sección~\ref{sec:s4g}).
 \toprule
 Paso & Dónde \\
 \midrule
-Muestra (GZ DESI $p_{\rm bar} > 0.5$, DR1 a $< 1\as$, $z < 0.1$) & \code{src/sample.py}, \code{scripts/build\_sample.py} \\
-Recortes FITS y JPG, DESI y SDSS & \code{src/cutout.py} \\
-Cielo, máscara, centro, isofotas radio por radio & \code{src/isophotes.py} \\
-Barra en $\varepsilon(a)$, PA$(a)$; kpc \eqref{eq:kpc} & \code{src/bar.py} \\
-Modos de Fourier \eqref{eq:fourier} y ancho \eqref{eq:wf} & \code{src/fourier.py} \\
-Todo junto: \code{measure\_fits}, \code{measure\_image}, \code{measure\_galaxy}; barra combinada \eqref{eq:comb} & \code{src/measure.py} \\
-Una muestra entera, también por bloques en un cluster & \code{scripts/measure\_bars.py}, \code{scripts/merge\_bars.py} \\
+Muestra (GZ DESI $p_{\rm bar} > 0.5$, DR1 a $< 1\as$, $z < 0.1$) & \code{barras/sample.py}, \code{scripts/build\_sample.py} \\
+Recortes FITS y JPG, DESI y SDSS; PSF de Tractor & \code{barras/cutout.py} \\
+Cielo, máscara, centro, isofotas radio por radio & \code{barras/isophotes.py} \\
+Barra en $\varepsilon(a)$, PA$(a)$; kpc \eqref{eq:kpc} & \code{barras/bar.py} \\
+Modos de Fourier \eqref{eq:fourier}, fin de fase y ancho en $I - A_0$ (sección~\ref{sec:ancho_obs}) & \code{barras/fourier.py} \\
+Todo junto: \code{measure\_fits}, \code{measure\_image}, \code{measure\_galaxy}; error \eqref{eq:error_psf} y banderas & \code{barras/measure.py} \\
+Una muestra entera ($r$, $z$ o las dos) y el catálogo, también por bloques en un cluster & \code{scripts/measure\_bars.py}, \code{scripts/merge\_bars.py} \\
 Comparación con Valeria & \code{scripts/build\_reference\_sample.py}, \code{tools/compare\_reference.py} \\
-Galerías; el método paso a paso & \code{tools/plot\_gallery.py}; \code{notebooks/Barra\_ejemplo.ipynb} (\code{tools/steps.py}) \\
+Galerías; el método paso a paso; la figura de cada galaxia & \code{tools/plot\_gallery.py}; \code{notebooks/01\_Barra\_ejemplo.ipynb}; \code{tools/steps.py} (\code{show\_method}) \\
 Validación: deproyección \eqref{eq:deproj}, largo por la fase, descomposición 2D \eqref{eq:chi2}--\eqref{eq:ferrers} & \code{checks/} \\
 \bottomrule
 \end{tabularx}

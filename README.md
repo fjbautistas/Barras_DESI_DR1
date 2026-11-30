@@ -5,10 +5,11 @@ with an analytic method (no training, no hand marks).
 
 ```text
 Barras_DESI_DR1/
-├── src/        library: cutouts, isophotes, bar, Fourier width, measure
+├── barras/     library: cutouts, isophotes, bar, Fourier width, size, measure
 ├── scripts/    samples and the measurement of a whole sample
 ├── tools/      gallery and comparison with a reference
 ├── checks/     validation done while building the method (not needed to measure)
+├── tests/      regression test on three galaxies (python -m pytest)
 ├── modelo/     reference measurements and code of Alonso et al. (2024)
 └── outputs/    samples, bar tables, cutouts, figures
 ```
@@ -16,7 +17,8 @@ Barras_DESI_DR1/
 ## Method
 
 1. **Image**: a FITS cutout in one band (Legacy Survey DR10 r or z, 0.262″/px),
-   centred on the galaxy, reaching 4 half-light radii (Tractor `SHAPE_R`).
+   centred on the galaxy, reaching 4 half-light radii (Tractor `SHAPE_R`), and
+   the PSF FWHM there (Tractor `psfsize`, from the Legacy viewer).
 2. **Sky and masks**: sky level by sigma clipping; every source except the
    central galaxy is masked.
 3. **Isophotes**: an ellipse is fitted at each radius on its own, starting
@@ -27,24 +29,27 @@ Barras_DESI_DR1/
    m = 2 Fourier phase stops being constant (Rosas-Guevara et al. 2022). The bar
    semi-length is `a_bar = min(a_eps, r_phi)`: the phase cuts the ε peak when it
    falls on a ring or on arms.
-5. **Width**: the light is split in angular Fourier modes; the even modes
-   m = 2, 4, 6 hold the bar and none of the round bulge or disk. The width
-   `W_bar` is the FWHM of that bulge-free image across the bar, at 0.5 and
-   0.75 of its length.
+5. **Width**: the image minus its axisymmetric light A0(r) (the round bulge
+   and disc) keeps the bar; the semi-width `b_bar` is half its FWHM across the
+   bar, mean of four cuts at ±0.5 and ±0.75 of the length.
 6. **Disc and deprojection**: disc ε and PA from the isophotes beyond
    1.5 `a_bar` with 23.5 < μ_r < 25; sizes are given projected and on the
    disc plane.
-7. **Physical size**: `L_kpc = 2 a_bar`, `W_kpc`, with z and Planck18.
+7. **Galaxy size**: Petrosian R50 and R90 on circles, as SDSS.
+8. **Errors**: the PSF σ, FWHM / 2.355, for the length and the width.
+
+All sizes are **observed**: projected on the sky and with the seeing in. The
+width is not corrected for the PSF (the quadrature subtraction fails for bar
+profiles); compare it with the `PSF` column: in the 448 reference galaxies
+the full width is a median 1.7 PSF, so most bar widths are not resolved.
 
 Validation against the 448 bars of Alonso et al. (2024), band r: `a_bar` /
 reference = 1.00 ± 0.10, 89 % within 20 %, the same for the 157 galaxies used
 while building the method (90 %) and the 291 never looked at (88 %)
 (`outputs/gallery/reference_1to1.png`). The phase cap acts in 64 of them.
-Combining r and z (`combine_bands`: mean, error from |r − z| and a 0.039 dex
-floor) gives 0.99, 88 % within 20 %, and the reference falls within ±1σ in
-69 % of the galaxies. The reference widths include the
-bulge; ours do not, so `W_bar` is about half of them. `b_iso` (the
-isophote semi-minor axis) is the comparable one. The deprojection agrees
+The error σ = PSF / 2.355 covers the r − z difference of the length in 90 %
+of the galaxies (96 % at 2σ). The reference widths include the bulge; ours
+do not. The deprojection agrees
 with S⁴G orientations (factor ratio 0.98, 93 % within 20 %). The z band gives
 the same agreement with the reference (89 %) and the same deprojection
 (0.98), with the same disc window; r is deeper, z follows the stellar mass.
@@ -56,15 +61,15 @@ and the error of the length: `docs/barras.pdf`.
 ## Use
 
 ```bash
-pip install -r requirements.txt     # reference environment: conda astro-clean
+pip install -e .          # the package `barras`, the tools and their dependencies
 ```
 
 One image:
 
 ```python
-from src.measure import measure_fits
+from barras.measure import measure_fits
 bar = measure_fits("galaxy_r.fits", z=0.039)       # pixel scale from the WCS
-bar["a_bar"], bar["W_bar"], bar["pa_bar"], bar["L_kpc"]
+bar["a_bar"], bar["b_bar"], bar["pa_bar"], bar["bits"]   # errors need psf=FWHM [″]
 ```
 
 A list of galaxies: only RA and DEC are needed. `build_input.py` adds the
@@ -75,9 +80,7 @@ cutouts are downloaded and every galaxy measured.
 ```bash
 python scripts/build_input.py --list galaxies.csv --output outputs/sample/input.parquet
 python scripts/measure_bars.py --sample outputs/sample/input.parquet \
-    --output outputs/bars/bars.parquet --n-jobs 8            # --band z to measure in z
-python scripts/combine_bands.py --r outputs/bars/bars.parquet --z outputs/bars/bars_z.parquet \
-    --output outputs/bars/bars_rz.parquet                     # final length ± error, flags
+    --output outputs/bars/bars.parquet --band rz --n-jobs 8   # r, z or rz (one row per band)
 python tools/plot_gallery.py --bars outputs/bars/bars.parquet --out-dir outputs/gallery/all --rotate
 ```
 
@@ -101,35 +104,35 @@ the galaxies that failed and why).
 
 ## Output columns
 
+One row per galaxy and band (14 columns).
+
 | Column | Meaning |
 |---|---|
-| `survey`, `band` | images used (desi or sdss; r or z) |
-| `a_bar` | bar semi-length [″] |
-| `W_bar` | bar full width, bulge-free [″] |
-| `pa_bar` | bar PA [deg, north through east] |
-| `eps_bar` | ellipticity of the isophote at `a_bar` |
-| `b_iso` | semi-minor axis of that isophote [″] (includes bulge light) |
-| `L_kpc`, `W_kpc` | 2 `a_bar` and `W_bar` in kpc (projected; NaN without z) |
-| `a_bar_dep`, `W_bar_dep`, `L_kpc_dep`, `W_kpc_dep` | the same on the disc plane |
-| `eps_disc`, `pa_disc`, `dphi` | disc ellipticity and PA, angle between bar and disc [deg] |
-| `a_min` | radius beyond which the bar was searched [″] |
-| `flag_eps` | ε_bar ≥ 0.25 |
-| `flag_end` | ε drops or PA turns beyond `a_bar`: the bar ends |
-| `flag_pa` | PA constant over the outer half of the bar |
-| `x0`, `y0`, `sky`, `sky_std`, `a_max_iso` | centre [px], sky, its noise, largest isophote [″] |
+| `TARGETID`, `RA`, `DEC`, `Z` | galaxy, position [deg] and redshift (from the input list; Z may be NaN) |
+| `BAND` | r or z |
+| `A_OBS`, `A_OBS_ERR` | bar semi-length, observed, and its error = PSF / 2.355 [″] |
+| `B_OBS`, `B_OBS_ERR` | bar semi-width, observed, and its error [″] |
+| `PA_BAR` | bar PA [deg, north through east] |
+| `PSF` | seeing FWHM of that image [″]; sizes of the order of it are not resolved |
+| `R50`, `R90` | Petrosian radii of the galaxy [″] |
+| `BAR_BITS` | 0 = clean; sum of: 1 the phase end cut the ε peak, 2 more than one candidate ε peak inside the phase end (look at it), 4 disc inclined > 70°, 8 \|a_r / a_z − 1\| > 0.15, 16 no ε peak met the criteria (fallback length) |
+
+`--all-columns` keeps everything `measure_image` returns (a_eps, r_phi, centre,
+disc, deprojected sizes), to check the method. `tools/steps.py: show_method`
+draws the method for one galaxy (`docs/barras.pdf`, figure "El método en una columna").
 
 ## Files
 
 | File | Content |
 |---|---|
-| `src/cutout.py` | Legacy viewer cutouts (FITS, JPG; DESI or SDSS) and `SHAPE_R` from Tractor |
-| `src/isophotes.py` | sky, masks, galaxy centre and the radius-by-radius isophote fit |
-| `src/bar.py` | the bar in ε(a), PA(a): first peak, flags; kpc per arcsec |
-| `src/fourier.py` | Fourier modes on circles, end of the bar by its phase, the bulge-free bar image and its width |
-| `src/measure.py` | one galaxy end to end: disc, deprojection, output dictionary; r and z combined |
-| `src/size.py` | galaxy size: Petrosian R50 and R90 on circles or ellipses |
-| `src/sample.py` | GZ DESI bars matched to DESI DR1, with the Legacy shape |
-| `src/utils.py` | provenance `.json` of every product |
+| `barras/cutout.py` | Legacy viewer cutouts (FITS, JPG; DESI or SDSS), PSF and `SHAPE_R` from Tractor |
+| `barras/isophotes.py` | sky, masks, galaxy centre and the radius-by-radius isophote fit |
+| `barras/bar.py` | the bar in ε(a), PA(a): first peak, flags; kpc per arcsec |
+| `barras/fourier.py` | Fourier modes on circles, end of the bar by its phase, the width on the image minus A0 |
+| `barras/measure.py` | one galaxy end to end: disc, deprojection, errors, quality bits |
+| `barras/size.py` | galaxy size: Petrosian R50 and R90 on circles or ellipses |
+| `barras/sample.py` | GZ DESI bars matched to DESI DR1, with the Legacy shape |
+| `barras/utils.py` | provenance `.json` of every product |
 | `scripts/build_sample.py` | parent sample (27 283 barred galaxies) |
 | `scripts/build_reference_sample.py` | the 448 galaxies of the reference, as a sample |
 | `scripts/build_input.py` | any list with RA, DEC into a sample for `measure_bars.py` |
@@ -157,5 +160,5 @@ the galaxies that failed and why).
 - Resolution limit: most bars of the full sample are 2–5″, close to the
   seeing; 2″ is still provisional (1 kpc only fixes nearby galaxies).
 - The error of the length (range of radii where ε is consistent with the
-  peak, `docs/barras.pdf`) is tested but not in `src/` yet.
+  peak, `docs/barras.pdf`) is tested but not in `barras/` yet.
 - Stars on top of the galaxy and artefacts are not masked (GLIDErS?).

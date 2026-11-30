@@ -6,8 +6,8 @@ On each circle of radius r the light is written as
     I(r, φ) = A0(r) + Σ_m [a_m(r) cos mφ + b_m(r) sin mφ].
 A0 is the axisymmetric light (bulge + disk); the bar lives in the even modes
 m = 2, 4, 6. Inside the bar the m = 2 phase is constant; where it starts to
-turn, the bar has ended. The image of the even modes alone has no bulge by
-construction: the bar width is measured there.
+turn, the bar has ended. The image minus A0 has no bulge nor disc (they are
+round): the bar width is measured there.
 """
 import numpy as np
 from scipy.ndimage import map_coordinates
@@ -37,65 +37,66 @@ def polar_modes(img, mask, x0, y0, rmax, n_phi=360, m_max=M_MAX):
     return r, coef[:, 0], coef[:, 1:1 + m_max], coef[:, 1 + m_max:]
 
 
-def phase_end(r, a0, a, b, r_min, a2_min=0.2, tol=0.1, window=10, order=2):
-    """Last radius where the m = 2 phase is still constant (the bar has not ended), in units of r.
+def phase_scatter(r, a0, a, b, r_min, a2_min=0.2, window=10, order=2):
+    """Smoothed A2/A0 and the running standard deviation of the m = 2 phase φ2 [rad].
 
-    From the first maximum of A2/A0 ≥ a2_min beyond r_min, the running standard
-    deviation of the phase φ2 must stay ≤ tol [rad]. A2/A0 and φ2 are smoothed
-    with a Savitzky–Golay filter (window, order). NaN without such a maximum or
-    if the phase never turns.
+    A2/A0 and φ2 are smoothed with a Savitzky–Golay filter (window, order); the
+    scatter σφ(r) = std of φ2 from the first maximum of A2/A0 ≥ a2_min beyond r_min
+    out to r (NaN before that maximum, or everywhere without one).
+    Returns r, A2/A0, σφ on the radii where the modes are finite.
     """
     a2, phi = np.hypot(a[:, 1], b[:, 1]) / a0, np.unwrap(np.arctan2(b[:, 1], a[:, 1])) / 2
     ok = np.isfinite(a2) & np.isfinite(phi)
+    r, sigma = r[ok], np.full(ok.sum(), np.nan)
     if ok.sum() <= window:
-        return np.nan
-    r, a2, phi = r[ok], savgol_filter(a2[ok], window, order), savgol_filter(phi[ok], window, order)
+        return r, a2[ok], sigma
+    a2, phi = savgol_filter(a2[ok], window, order), savgol_filter(phi[ok], window, order)
     peaks = find_peaks(a2)[0]
     peaks = peaks[(r[peaks] >= r_min) & (a2[peaks] >= a2_min)]
-    if not peaks.size:
-        return np.nan
-    i = peaks[0]
-    turned = next((k for k in range(i + 1, len(r)) if np.std(phi[i:k + 1]) > tol), None)
-    return np.nan if turned is None else r[turned - 1]
+    if peaks.size:
+        i = peaks[0]
+        sigma[i:] = [np.std(phi[i:k + 1]) for k in range(i, len(r))]
+    return r, a2, sigma
 
 
-def bar_light(x, y, x0, y0, r, a, b, r_max, modes=(2, 4, 6)):
-    """Light of the even modes at the points (x, y) [px], zero beyond r_max:
-    the part of the galaxy that is not axisymmetric, with no bulge or disk."""
-    rr, pp = np.hypot(x - x0, y - y0), np.arctan2(y - y0, x - x0)
-    out = np.zeros_like(rr, dtype=float)
-    for m in modes:
-        out += (np.interp(rr, r, np.nan_to_num(a[:, m - 1])) * np.cos(m * pp)
-                + np.interp(rr, r, np.nan_to_num(b[:, m - 1])) * np.sin(m * pp))
-    return np.where(rr <= r_max, out, 0.0)
+def phase_end(r, a0, a, b, r_min, tol=0.1, **kw):
+    """Last radius where the m = 2 phase is still constant (the bar has not ended), in units of r:
+    the last radius before σφ (phase_scatter) exceeds tol [rad]. NaN without an A2 maximum
+    or if the phase never turns."""
+    r, _, sigma = phase_scatter(r, a0, a, b, r_min, **kw)
+    turned = np.flatnonzero(sigma > tol)
+    return r[turned[0] - 1] if turned.size else np.nan
 
 
-def bar_only_image(shape, x0, y0, r, a, b, r_max):
-    """bar_light on every pixel of an image of the given shape (to look at it)."""
-    yy, xx = np.indices(shape)
-    return bar_light(xx, yy, x0, y0, r, a, b, r_max)
+def residual(img, x, y, x0, y0, r, a0):
+    """Image minus its axisymmetric light A0(r) at the points (x, y) [px]: what is left
+    is the bar, the arms and the rings; the bulge and the disc, being round, are gone."""
+    return map_coordinates(img, [y, x], order=1, cval=np.nan) - np.interp(np.hypot(x - x0, y - y0), r, a0)
 
 
 def _fwhm(prof, i_axis):
-    """Full width at half maximum [px] of the peak next to i_axis, contiguous pixels only."""
-    ip = i_axis - 3 + np.argmax(prof[i_axis - 3:i_axis + 4])
+    """Full width at half maximum [px] of the peak next to i_axis: the contiguous samples
+    above half the peak, with the two half-maximum crossings interpolated linearly."""
+    ip = i_axis - 3 + np.nanargmax(prof[i_axis - 3:i_axis + 4])
     half = prof[ip] / 2
     lo, hi = ip, ip
     while lo > 0 and prof[lo - 1] >= half:
         lo -= 1
     while hi < len(prof) - 1 and prof[hi + 1] >= half:
         hi += 1
-    return hi - lo + 1
+    left = lo - (prof[lo] - half) / (prof[lo] - prof[lo - 1]) if lo > 0 else lo - 0.5
+    right = hi + (prof[hi] - half) / (prof[hi] - prof[hi + 1]) if hi < len(prof) - 1 else hi + 0.5
+    return np.nan_to_num(right, nan=hi + 0.5) - np.nan_to_num(left, nan=lo - 0.5)
 
 
-def bar_width(x0, y0, r, a, b, a_bar, phi_bar, at=(0.5, 0.75), half_width=2):
-    """Bar width W [px]: FWHM of bar_light across the bar, mean over cuts at ±at × a_bar.
+def bar_width(img, x0, y0, r, a0, a_bar, phi_bar, at=(0.5, 0.75), half_width=2):
+    """Bar full width [px]: mean FWHM of the cuts across the bar at ±at × a_bar.
 
-    Each cut is a line perpendicular to the bar (phi_bar, deg from +x), with
-    1 px steps; the bar light is evaluated on it directly from the Fourier
-    series, and 2 half_width + 1 parallel lines are averaged. Near the centre
-    the m ≥ 2 modes vanish by construction, so the cuts are taken at half and
-    three quarters of the bar length.
+    Each cut is a line perpendicular to the bar (phi_bar, deg from +x), with 1 px steps,
+    on the image minus A0 (residual), averaging 2 half_width + 1 parallel lines; its width
+    is the FWHM. Masked pixels (NaN in img) are left out of the average. The width is the
+    observed one: it includes the PSF. Near the centre the bulge dominates, so the cuts are
+    taken at half and three quarters of the bar length.
     """
     t = np.deg2rad(phi_bar)
     v = np.arange(-int(a_bar), int(a_bar) + 1)  # across the bar [px]
@@ -104,5 +105,5 @@ def bar_width(x0, y0, r, a, b, a_bar, phi_bar, at=(0.5, 0.75), half_width=2):
         for s in (-1, 1):
             u = s * f * a_bar + np.arange(-half_width, half_width + 1)[:, None]  # along the bar
             x, y = x0 + u * np.cos(t) - v * np.sin(t), y0 + u * np.sin(t) + v * np.cos(t)
-            widths.append(_fwhm(bar_light(x, y, x0, y0, r, a, b, a_bar).mean(0), int(a_bar)))
+            widths.append(_fwhm(np.nanmean(residual(img, x, y, x0, y0, r, a0), 0), int(a_bar)))
     return float(np.mean(widths))

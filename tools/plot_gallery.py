@@ -9,7 +9,6 @@ Usage:
         --reference outputs/sample/common_valeria.parquet --out-dir outputs/gallery
 """
 import argparse
-import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -19,11 +18,7 @@ from astropy.io import fits
 from astropy.visualization import AsinhStretch, ImageNormalize, PercentileInterval
 from matplotlib.patches import Circle
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from src.cutout import cutout_paths, pixscale
+from barras.cutout import cutout_paths, pixscale
 from tools.steps import bar_on_x, boxy
 
 
@@ -36,15 +31,15 @@ def panel(ax, g, cut_dir, survey, on_x=False, cmap="gray_r"):
         turn = g.pa_bar + 90
     norm = ImageNormalize(img, interval=PercentileInterval(99.8), stretch=AsinhStretch(0.03))
     ax.imshow(img, origin="lower", cmap=cmap, norm=norm)
-    ax.plot(*boxy(g.a_bar / ps, g.W_bar / 2 / ps, g.pa_bar + 90 - turn, x0, y0), color="tab:purple", lw=1.6)
+    ax.plot(*boxy(g.a_bar / ps, g.b_bar / ps, g.pa_bar + 90 - turn, x0, y0, c=4), color="tab:purple", lw=1)
     a_ref = getattr(g, "a_ref", np.nan)
     if np.isfinite(a_ref):
-        ax.add_patch(Circle((x0, y0), a_ref / ps, fill=False, color="k", ls="--", lw=0.8))
+        ax.add_patch(Circle((x0, y0), a_ref / ps, fill=False, color="k", ls="--", lw=1))
     h = 1.6 * np.nanmax([g.a_bar, a_ref]) / ps
     ax.set_xlim(x0 - h, x0 + h), ax.set_ylim(y0 - h, y0 + h)
     ax.set_xticks([]), ax.set_yticks([])
     ref = f" (ref {a_ref:.1f})" if np.isfinite(a_ref) else ""
-    ax.set_title(f"{g.TARGETID}\na {g.a_bar:.1f}{ref}  W {g.W_bar:.1f}″  L {g.L_kpc:.1f} kpc", fontsize=7)
+    ax.set_title(f"{g.TARGETID}\na {g.a_bar:.1f}{ref}  b {g.b_bar:.1f}″  PSF {g.psf:.1f}″", fontsize=7)
 
 
 def main():

@@ -15,17 +15,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, "/Users/frank/Documents/PhD/PhD_tesis/semestre-2026-II/Tesis_III/Paper/Paper_plots")
 import common as cm                     # noqa: E402
-
-# common.py deja importado el paquete src de Galaxy_pairs: se descarta y se usa el de este proyecto
-for _m in [m for m in sys.modules if m == "src" or m.startswith("src.")]:
-    del sys.modules[_m]
-sys.path.insert(0, str(ROOT))
-
 from legacy import bar_full as bar         # noqa: E402  (a_up, b_bar: versión previa a la simplificación, solo para figuras)
 from legacy import fourier_full as fourier  # noqa: E402
-from src import isophotes                 # noqa: E402
-from src.cutout import cutout_paths, pixscale  # noqa: E402
-from src.measure import A_MIN            # noqa: E402
+from barras import isophotes                 # noqa: E402
+from barras.cutout import cutout_paths, pixscale  # noqa: E402
+from barras.measure import A_MIN            # noqa: E402
 from tools.compare_reference import stats  # noqa: E402
 from tools.steps import bar_on_x as on_x, boxy  # noqa: E402,F401
 

@@ -13,16 +13,11 @@ Usage:
     python scripts/build_reference_sample.py --output outputs/sample/reference_all.parquet
 """
 import argparse
-import sys
 from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from src.utils import write_provenance
+from barras.utils import write_provenance
 
 REF = {"a_bar_arcsec": "a_ref", "b_bar_arcsec": "b_ref", "id_desi": "id_ref",
        "kpc_per_arcsec": "kpc_per_arcsec_ref"}

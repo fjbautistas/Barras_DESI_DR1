@@ -28,3 +28,4 @@ private/
 docs/papers/
 data/
 notebooks/comparacion_largo/figuras/
+*.egg-info/

@@ -23,7 +23,7 @@ import numpy as np
 import pyimfit
 from astropy.io import fits
 
-from src.cutout import SURVEYS, VIEWER, _fetch
+from barras.cutout import SURVEYS, VIEWER, _get
 
 
 def download_psf_ivar(ra, dec, size, out_dir, name, survey="desi", band="r"):
@@ -33,10 +33,10 @@ def download_psf_ivar(ra, dec, size, out_dir, name, survey="desi", band="r"):
     psf = out_dir / f"{name}_{survey}_{band}_psf.fits"
     ivar = out_dir / f"{name}_{survey}_{band}_ivar.fits"
     if not psf.exists():
-        _fetch(f"{VIEWER}/coadd-psf/?ra={ra:.6f}&dec={dec:.6f}&layer={layer}&bands={band}", psf)
+        psf.write_bytes(_get(f"{VIEWER}/coadd-psf/?ra={ra:.6f}&dec={dec:.6f}&layer={layer}&bands={band}"))
     if not ivar.exists():
-        _fetch(f"{VIEWER}/fits-cutout?ra={ra:.6f}&dec={dec:.6f}&layer={layer}"
-               f"&pixscale={scale}&size={size}&bands={band}&invvar", ivar)
+        ivar.write_bytes(_get(f"{VIEWER}/fits-cutout?ra={ra:.6f}&dec={dec:.6f}&layer={layer}"
+                              f"&pixscale={scale}&size={size}&bands={band}&invvar"))
     return fits.getdata(psf).astype(float), fits.getdata(ivar, 1).astype(float)
 
 

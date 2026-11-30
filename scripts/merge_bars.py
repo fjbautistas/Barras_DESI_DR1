@@ -6,16 +6,11 @@ Usage:
 """
 import argparse
 import json
-import sys
 from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from src.utils import write_provenance
+from barras.utils import write_provenance
 
 
 def main():
@@ -25,8 +20,9 @@ def main():
 
     chunks = sorted(args.output.parent.glob(f"{args.output.stem}_chunk*.parquet"))
     bars = pd.concat([pd.read_parquet(c) for c in chunks], ignore_index=True)
-    if not bars["TARGETID"].is_unique:
-        raise SystemExit("repeated TARGETID: some block was measured twice")
+    band = "BAND" if "BAND" in bars else "band"
+    if bars.duplicated(["TARGETID", band]).any():
+        raise SystemExit("repeated TARGETID and band: some block was measured twice")
     failed = {}
     for c in chunks:
         failed.update(json.loads(c.with_suffix(".json").read_text())["counts"]["failed"])

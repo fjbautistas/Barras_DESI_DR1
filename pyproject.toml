@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "barras"
+version = "1.0"
+description = "Bar length, width and galaxy size in DESI Legacy Survey images"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.3",
+    "scipy>=1.16",
+    "pandas>=2.3",
+    "pyarrow>=21.0",
+    "astropy>=6.1",
+    "photutils==2.3.0",  # newer versions require astropy 8
+    "matplotlib>=3.10",
+    "joblib>=1.5",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+checks = ["pyimfit==1.1"]  # checks/: 2D decomposition
+
+[tool.setuptools.packages.find]
+include = ["barras", "tools", "checks"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

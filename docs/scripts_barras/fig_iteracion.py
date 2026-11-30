@@ -1,6 +1,6 @@
 """Figura del anexo: ajuste de una isofota en la galaxia ejemplo, a = 5″.
 (a) elipse de partida y elipse ajustada; (b) brillo a lo largo de la de partida con sus armónicos 1 y 2;
-(c) lo mismo para la ajustada. Mismo muestreo que src/isophotes.py (mediana por sector, centro fijo)."""
+(c) lo mismo para la ajustada. Mismo muestreo que barras/isophotes.py (mediana por sector, centro fijo)."""
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Ellipse

@@ -1,9 +1,12 @@
 """
-Bar length and width of every galaxy of a sample.
+Bar length and width of every galaxy of a sample, in r, z or both (one row per galaxy and band).
 
 Usage:
     python scripts/measure_bars.py --sample outputs/sample/barred_sample.parquet \\
-        --output outputs/bars/bars.parquet --n-jobs 8
+        --output outputs/bars/bars.parquet --band rz --n-jobs 8
+
+The output has the columns of CATALOG (README); --all-columns keeps everything that
+measure_image returns (centre, a_eps, r_phi, disc, ...), to check the method.
 
 On a cluster, download first on a node with internet, then measure in blocks
 (one job per block) and join them with scripts/merge_bars.py:
@@ -13,7 +16,6 @@ On a cluster, download first on a node with internet, then measure in blocks
 Block k is written as bars_chunk{k:03d}.parquet next to --output.
 """
 import argparse
-import sys
 import warnings
 from pathlib import Path
 
@@ -21,27 +23,39 @@ import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from barras import cutout
+from barras.measure import A_MIN, BITS, measure_galaxy
+from barras.utils import write_provenance
 
-from src import cutout
-from src.measure import A_MIN, measure_galaxy
-from src.utils import write_provenance
+CATALOG = {  # output column: measure_image key; sizes observed (on the sky, PSF in) [arcsec]
+    "TARGETID": "TARGETID", "RA": "RA", "DEC": "DEC", "Z": "Z", "BAND": "band", "A_OBS": "a_bar", "A_OBS_ERR": "a_bar_err",
+    "B_OBS": "b_bar", "B_OBS_ERR": "b_bar_err", "PA_BAR": "pa_bar", "PSF": "psf", "R50": "R50", "R90": "R90",
+    "BAR_BITS": "bits",
+}
 
 
-def _run(row, args):
-    """One galaxy; a failure is returned as (TARGETID, error) so the others go on."""
+def _run(row, band, args):
+    """One galaxy in one band; a failure is returned as (TARGETID band, error) so the others go on."""
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             if args.download_only:
                 size = int(cutout.cutout_size(row.SHAPE_R, args.survey))
-                cutout.download(row.RA, row.DEC, size, args.cutouts, str(row.TARGETID), args.survey, args.band)
+                cutout.download(row.RA, row.DEC, size, args.cutouts, str(row.TARGETID), args.survey, band)
                 return {"TARGETID": row.TARGETID}
-            return measure_galaxy(row, args.cutouts, args.survey, args.a_min, args.band, args.reuse_iso)
+            return measure_galaxy(row, args.cutouts, args.survey, args.a_min, band, args.reuse_iso)
     except Exception as err:
-        return str(row.TARGETID), repr(err)
+        return f"{row.TARGETID} {band}", repr(err)
+
+
+def flag_rz(bars, tol=0.15):
+    """Set the rz bit where the r and z semi-lengths of a galaxy differ by more than tol."""
+    a = bars.pivot(index="TARGETID", columns="band", values="a_bar")
+    if not {"r", "z"} <= set(a.columns):
+        return bars
+    off = (a["r"] / a["z"] - 1).abs() > tol
+    bars["bits"] |= BITS["rz"] * bars["TARGETID"].map(off).fillna(False).astype(int)
+    return bars
 
 
 def main():
@@ -50,7 +64,7 @@ def main():
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--cutouts", type=Path, default=Path("outputs/cutouts"))
     p.add_argument("--survey", choices=["desi", "sdss"], default="desi")
-    p.add_argument("--band", choices=["r", "z"], default="r", help="r: deeper; z: follows the stellar mass")
+    p.add_argument("--band", choices=["r", "z", "rz"], default="rz", help="r: deeper; z: follows the stellar mass")
     p.add_argument("--targetid", type=int, nargs="*", help="Only these galaxies")
     p.add_argument("--a-min", type=float, default=A_MIN)
     p.add_argument("--n-jobs", type=int, default=1)
@@ -58,6 +72,7 @@ def main():
     p.add_argument("--chunk", type=int, default=0, help="Block to measure, 0 … n-chunks − 1")
     p.add_argument("--download-only", action="store_true")
     p.add_argument("--reuse-iso", action="store_true", help="Read the isophotes of an earlier run (seconds, same result)")
+    p.add_argument("--all-columns", action="store_true", help="Keep every measured quantity, not only CATALOG")
     args = p.parse_args()
 
     sample = pd.read_parquet(args.sample)
@@ -67,15 +82,20 @@ def main():
         sample = sample.iloc[np.array_split(np.arange(len(sample)), args.n_chunks)[args.chunk]]
         args.output = args.output.with_name(f"{args.output.stem}_chunk{args.chunk:03d}.parquet")
 
-    results = Parallel(n_jobs=args.n_jobs)(delayed(_run)(row, args) for row in sample.itertuples())
+    results = Parallel(n_jobs=args.n_jobs)(delayed(_run)(row, band, args)
+                                           for row in sample.itertuples() for band in args.band)
     rows = [r for r in results if isinstance(r, dict)]
     failed = dict(r for r in results if isinstance(r, tuple))
-    print(f"{'downloaded' if args.download_only else 'measured'} {len(rows)} / {len(sample)}, failed {len(failed)}")
+    print(f"{'downloaded' if args.download_only else 'measured'} {len(rows)} / {len(sample) * len(args.band)}"
+          f" (galaxies × bands), failed {len(failed)}")
     if args.download_only:
         return
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).to_parquet(args.output, index=False)
+    bars = flag_rz(pd.DataFrame(rows))
+    if not args.all_columns:
+        bars = bars[list(CATALOG.values())].set_axis(list(CATALOG), axis=1)
+    bars.to_parquet(args.output, index=False)
     write_provenance(args.output, "measure_bars.py", {"sample": args.sample},
                      {"survey": args.survey, "band": args.band, "a_min_arcsec": args.a_min, "targetid": args.targetid,
                       "chunk": args.chunk, "n_chunks": args.n_chunks},

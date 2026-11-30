@@ -9,17 +9,12 @@ Usage (GZ DESI table and the DESI DR1 base/aux tables of the pairs catalogue):
         --aux DESI_galaxies_aux.parquet --output outputs/sample/barred_sample.parquet
 """
 import argparse
-import sys
 from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from src.sample import add_shape, load_gz_bars, match_desi
-from src.utils import write_provenance
+from barras.sample import add_shape, load_gz_bars, match_desi
+from barras.utils import write_provenance
 
 
 def main():

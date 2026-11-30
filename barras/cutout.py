@@ -3,14 +3,17 @@ Cutouts from the Legacy Survey viewer: FITS (flux, nanomaggies) to measure,
 JPG to look at. The viewer also serves SDSS images, resampled at their
 native scale, so both surveys go through the same code. The size of the
 cutout comes from the Tractor SHAPE_R, queried in Astro Data Lab when the
-sample does not have it.
+sample does not have it. The PSF FWHM of a DESI cutout (not in its header)
+is the psfsize of the Tractor source at the centre, asked to the viewer.
 """
 import io
+import json
+import re
 import time
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import urlopen, urlretrieve
+from urllib.request import urlopen
 
 import astropy.units as u
 import numpy as np
@@ -49,28 +52,49 @@ def cutout_paths(out_dir, name, survey="desi", band="r"):
     return {"fits": out_dir / f"{name}_{survey}_{band}.fits", "jpg": out_dir / f"{name}_{survey}.jpg"}
 
 
-def _fetch(url, path, tries=6, wait=5.0):
-    """Download with retries: the viewer answers 429 when queried too fast."""
+def _get(url, tries=6, wait=5.0):
+    """Contents of url, with retries: the viewer answers 429 when queried too fast."""
     for k in range(tries):
         try:
-            urlretrieve(url, path)
-            return
+            return urlopen(url, timeout=120).read()
         except HTTPError as err:
             if err.code != 429 or k == tries - 1:
                 raise
             time.sleep(wait * 2**k)
 
 
+def psf_fwhm(ra, dec, half=1.0):
+    """PSF FWHM [arcsec] in g, r, z at (ra, dec): psfsize of the Legacy DR10 Tractor source
+    within ±half arcsec, from the viewer's catalogue page (the server of the cutouts; it
+    answers an HTML table). NaN where there is no source or the value is not a PSF (0.5–4″)."""
+    d = half / 3600
+    dr = d / np.cos(np.radians(dec))
+    url = f"{VIEWER}/ls-dr10/cat.json?ralo={ra - dr:.6f}&rahi={ra + dr:.6f}&declo={dec - d:.6f}&dechi={dec + d:.6f}"
+    row = dict(re.findall(r"<th>(\w+)</th>\s*<td>([^<]*)</td>", _get(url).decode()))
+    out = {}
+    for b in "grz":
+        v = float(row.get(f"psfsize_{b}", "nan"))
+        out[b] = v if 0.5 <= v <= 4 else np.nan
+    return out
+
+
 def download(ra, dec, size, out_dir, name, survey="desi", band="r"):
-    """FITS in one band and colour JPG of the same field; skips existing files."""
+    """FITS in one band and colour JPG of the same field, and for DESI the PSF FWHM in g, r, z
+    (a .json next to them); skips existing files."""
     Path(out_dir).mkdir(parents=True, exist_ok=True)
     paths = cutout_paths(out_dir, name, survey, band)
     for kind, path in paths.items():
         if not path.exists():
-            _fetch(cutout_url(ra, dec, size, survey, kind, band), path)
+            path.write_bytes(_get(cutout_url(ra, dec, size, survey, kind, band)))
         if not path.read_bytes()[:6].startswith(MAGIC[kind]):
             path.unlink()
             raise RuntimeError(f"{name}: the viewer did not return a {kind}")
+    if survey == "desi":
+        paths["psf"] = Path(out_dir) / f"{name}_{survey}_psf.json"
+        if not paths["psf"].exists():  # written whole, then renamed: r and z may run at once
+            tmp = paths["psf"].with_suffix(f".{band}.tmp")
+            tmp.write_text(json.dumps(psf_fwhm(ra, dec)))
+            tmp.replace(paths["psf"])
     return paths
 
 

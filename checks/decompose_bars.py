@@ -8,7 +8,6 @@ Usage:
         --targetid 39627884146461249
 """
 import argparse
-import sys
 import warnings
 from pathlib import Path
 
@@ -17,14 +16,10 @@ import pandas as pd
 from astropy.io import fits
 from joblib import Parallel, delayed
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
 from checks import decompose
-from src import isophotes
-from src.cutout import cutout_paths, pixscale
-from src.utils import write_provenance
+from barras import isophotes
+from barras.cutout import cutout_paths, pixscale
+from barras.utils import write_provenance
 
 
 def _one(row, b, cut_dir, survey):

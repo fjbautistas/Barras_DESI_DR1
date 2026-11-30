@@ -11,7 +11,7 @@ from astropy.visualization import AsinhStretch, ImageNormalize, PercentileInterv
 from matplotlib.patches import Circle
 
 import _estilo as e
-from src import measure
+from barras import measure
 
 warnings.filterwarnings("ignore")
 AS = r"$^{\prime\prime}$"
