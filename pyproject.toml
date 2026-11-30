@@ -17,6 +17,7 @@ dependencies = [
     "photutils==2.3.0",  # newer versions require astropy 8
     "matplotlib>=3.10",
     "joblib>=1.5",
+    "tqdm>=4.67",
 ]
 
 [project.optional-dependencies]

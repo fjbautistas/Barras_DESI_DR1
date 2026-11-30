@@ -22,6 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
+from tqdm import tqdm
 
 from barras import cutout
 from barras.measure import A_MIN, BITS, measure_galaxy
@@ -82,8 +83,9 @@ def main():
         sample = sample.iloc[np.array_split(np.arange(len(sample)), args.n_chunks)[args.chunk]]
         args.output = args.output.with_name(f"{args.output.stem}_chunk{args.chunk:03d}.parquet")
 
-    results = Parallel(n_jobs=args.n_jobs)(delayed(_run)(row, band, args)
-                                           for row in sample.itertuples() for band in args.band)
+    tasks = [delayed(_run)(row, band, args) for row in sample.itertuples() for band in args.band]
+    results = list(tqdm(Parallel(n_jobs=args.n_jobs, return_as="generator")(tasks), total=len(tasks),
+                        desc="download" if args.download_only else "measure", unit="gal·band"))
     rows = [r for r in results if isinstance(r, dict)]
     failed = dict(r for r in results if isinstance(r, tuple))
     print(f"{'downloaded' if args.download_only else 'measured'} {len(rows)} / {len(sample) * len(args.band)}"
