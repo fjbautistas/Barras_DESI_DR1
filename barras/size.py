@@ -35,6 +35,8 @@ def petrosian(img, mask, x0, y0, eps=0.0, pa=0.0, eta=ETA):
     if not below.size:
         return np.nan, np.nan
     r_p = r[below[0]]
+    if 2 * r_p > edges[-1]:  # the total light (inside 2 R_P) does not fit in the cutout: R50, R90 would be truncated
+        return np.nan, np.nan
     grow = np.maximum.accumulate(flux)  # the growth curve cannot go down (noise beyond the galaxy)
     total = F(2 * r_p)
     return tuple(np.interp(f * total, grow, edges) for f in (0.5, 0.9))

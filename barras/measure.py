@@ -100,20 +100,27 @@ def measure_image(img, pixscale, z=None, a_min=A_MIN, iso_path=None, reuse_iso=F
     r, a0, am, bm = fourier.polar_modes(img, mask, x0, y0, rmax=r_gal)
     r_phi = fourier.phase_end(r, a0, am, bm, a_min / pixscale) * pixscale
     a_bar = np.fmin(b["a_eps"], r_phi)  # fmin ignores NaN: no phase end, no cap
-    b_bar = fourier.bar_width(np.where(mask, np.nan, img), x0, y0, r, a0, a_bar / pixscale, b["pa_bar"]) * pixscale / 2
+    no_peak = b["a_cand"].size == 0
+    pa_b, eps_b = b["pa_bar"], b["eps_bar"]
+    if a_bar < b["a_eps"]:  # capped by the phase: PA and ε of the isophote where the bar ends, not of the dropped peak
+        i = np.argmin(np.abs(a - a_bar))
+        pa_b, eps_b = pa[i], eps[i]
+    if no_peak:  # the fallback (most elongated isophote) is usually the outer disc, not a bar: no values
+        a_bar = pa_b = eps_b = np.nan
+    b_bar = fourier.bar_width(np.where(mask, np.nan, img), x0, y0, r, a0, a_bar / pixscale, pa_b) * pixscale / 2
 
     eps_d, pa_d = disc(t, pixscale, b["a_eps"])
     r50, r90 = np.multiply(size.petrosian(img, mask, x0, y0), pixscale)
     r50e, r90e = np.multiply(size.petrosian(img, mask, x0, y0, eps_d, pa_d), pixscale)
-    dphi = bar.axis_diff(b["pa_bar"], pa_d)
+    dphi = bar.axis_diff(pa_b, pa_d)
     inside = b["a_cand"][~(b["a_cand"] > r_phi)]  # candidates not beyond the phase end
     bits = (BITS["cap"] * (a_bar < b["a_eps"]) + BITS["multi"] * (inside.size > 1)
             + BITS["inclined"] * (np.degrees(np.arccos(1 - eps_d)) > I_MAX)
-            + BITS["no_peak"] * (b["a_cand"].size == 0))
+            + BITS["no_peak"] * no_peak)
     return {
         "a_bar": a_bar, "a_bar_err": psf / 2.355, "b_bar": b_bar, "b_bar_err": psf / 2.355,
-        "pa_bar": to_astro_pa(b["pa_bar"]), "eps_bar": b["eps_bar"], "a_eps": b["a_eps"], "r_phi": r_phi,
-        "b_iso": a_bar * (1 - b["eps_bar"]), "R50": r50, "R90": r90, "R50_ell": r50e, "R90_ell": r90e,
+        "pa_bar": to_astro_pa(pa_b), "eps_bar": eps_b, "a_eps": b["a_eps"], "r_phi": r_phi,
+        "b_iso": a_bar * (1 - eps_b), "R50": r50, "R90": r90, "R50_ell": r50e, "R90_ell": r90e,
         "a_bar_dep": deproject(a_bar, dphi, eps_d), "b_bar_dep": deproject(b_bar, 90 - dphi, eps_d),
         "eps_disc": eps_d, "pa_disc": to_astro_pa(pa_d), "dphi": dphi, "a_min": a_min, "psf": psf,
         "bits": int(bits),

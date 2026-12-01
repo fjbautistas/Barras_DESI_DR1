@@ -11,7 +11,8 @@ import json
 import re
 import time
 from pathlib import Path
-from urllib.error import HTTPError
+from http.client import IncompleteRead
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -53,14 +54,18 @@ def cutout_paths(out_dir, name, survey="desi", band="r"):
 
 
 def _get(url, tries=6, wait=5.0):
-    """Contents of url, with retries: the viewer answers 429 when queried too fast."""
+    """Contents of url, with retries: the viewer answers 429 when queried too fast, and
+    5xx, timeouts or cut connections now and then; other HTTP errors are raised at once."""
     for k in range(tries):
         try:
             return urlopen(url, timeout=120).read()
         except HTTPError as err:
-            if err.code != 429 or k == tries - 1:
+            if err.code not in (429, 500, 502, 503, 504) or k == tries - 1:
                 raise
-            time.sleep(wait * 2**k)
+        except (URLError, TimeoutError, IncompleteRead, ConnectionError):
+            if k == tries - 1:
+                raise
+        time.sleep(wait * 2**k * (1 + 0.2 * np.random.rand()))  # jitter: parallel jobs do not retry in step
 
 
 def psf_fwhm(ra, dec, half=1.0):

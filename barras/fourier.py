@@ -9,6 +9,8 @@ m = 2, 4, 6. Inside the bar the m = 2 phase is constant; where it starts to
 turn, the bar has ended. The image minus A0 has no bulge nor disc (they are
 round): the bar width is measured there.
 """
+import warnings
+
 import numpy as np
 from scipy.ndimage import map_coordinates
 from scipy.signal import find_peaks, savgol_filter
@@ -71,13 +73,21 @@ def phase_end(r, a0, a, b, r_min, tol=0.1, **kw):
 def residual(img, x, y, x0, y0, r, a0):
     """Image minus its axisymmetric light A0(r) at the points (x, y) [px]: what is left
     is the bar, the arms and the rings; the bulge and the disc, being round, are gone."""
-    return map_coordinates(img, [y, x], order=1, cval=np.nan) - np.interp(np.hypot(x - x0, y - y0), r, a0)
+    ok = np.isfinite(a0)  # rings with every pixel masked have no A0: interpolate over the others
+    if ok.sum() < 2:
+        return np.full(np.shape(x), np.nan)
+    return map_coordinates(img, [y, x], order=1, cval=np.nan) - np.interp(np.hypot(x - x0, y - y0), r[ok], a0[ok])
 
 
 def _fwhm(prof, i_axis):
     """Full width at half maximum [px] of the peak next to i_axis: the contiguous samples
-    above half the peak, with the two half-maximum crossings interpolated linearly."""
-    ip = i_axis - 3 + np.nanargmax(prof[i_axis - 3:i_axis + 4])
+    above half the peak, with the two half-maximum crossings interpolated linearly.
+    NaN when the 7 central samples are all NaN or the peak is not above zero (no bar light
+    left after removing A0): there is no width to measure in that cut."""
+    core = prof[max(i_axis - 3, 0):i_axis + 4]
+    if not np.isfinite(core).any() or np.nanmax(core) <= 0:
+        return np.nan
+    ip = max(i_axis - 3, 0) + np.nanargmax(core)
     half = prof[ip] / 2
     lo, hi = ip, ip
     while lo > 0 and prof[lo - 1] >= half:
@@ -98,6 +108,8 @@ def bar_width(img, x0, y0, r, a0, a_bar, phi_bar, at=(0.5, 0.75), half_width=2):
     observed one: it includes the PSF. Near the centre the bulge dominates, so the cuts are
     taken at half and three quarters of the bar length.
     """
+    if not (np.isfinite(a_bar) and np.isfinite(phi_bar)):
+        return np.nan
     t = np.deg2rad(phi_bar)
     v = np.arange(-int(a_bar), int(a_bar) + 1)  # across the bar [px]
     widths = []
@@ -105,5 +117,10 @@ def bar_width(img, x0, y0, r, a0, a_bar, phi_bar, at=(0.5, 0.75), half_width=2):
         for s in (-1, 1):
             u = s * f * a_bar + np.arange(-half_width, half_width + 1)[:, None]  # along the bar
             x, y = x0 + u * np.cos(t) - v * np.sin(t), y0 + u * np.sin(t) + v * np.cos(t)
-            widths.append(_fwhm(np.nanmean(residual(img, x, y, x0, y0, r, a0), 0), int(a_bar)))
-    return float(np.mean(widths))
+            with np.errstate(all="ignore"), warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)  # mean of an all-masked column: NaN
+                prof = np.nanmean(residual(img, x, y, x0, y0, r, a0), 0)
+            widths.append(_fwhm(prof, int(a_bar)))
+    widths = np.array(widths, float)
+    widths = widths[np.isfinite(widths) & (widths > 0)]  # cuts with no measurable width are left out
+    return float(widths.mean()) if widths.size else np.nan

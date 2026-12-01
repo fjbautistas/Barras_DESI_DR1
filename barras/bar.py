@@ -47,6 +47,9 @@ def bar_from_profile(a, eps, pa, a_min, deps=0.1, dpa=10.0, eps_bar_min=0.25):
     """
     cand = bar_candidates(a, eps, a_min, deps, eps_bar_min)
     inner = np.flatnonzero(a >= a_min)
+    if not inner.size:  # no isophote beyond a_min (small or faint galaxy): nothing to measure
+        return {"a_eps": np.nan, "eps_bar": np.nan, "pa_bar": np.nan, "a_cand": a[cand],
+                "flag_eps": False, "flag_end": False, "flag_pa": False}
     # the first candidate; an inclined or lopsided outer disc can be more elongated than the bar,
     # so the global maximum is only the fallback when no peak qualifies (flag_eps, flag_end say so)
     i = cand[0] if cand else inner[np.argmax(eps[inner])]
