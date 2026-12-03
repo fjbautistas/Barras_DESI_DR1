@@ -23,17 +23,17 @@ Barras_DESI_DR1/
    central galaxy is masked.
 3. **Isophotes**: an ellipse is fitted at each radius on its own, starting
    from the last converged one (photutils); ε(a) and PA(a).
-4. **Length and orientation**: `a_eps` is the first peak of ε ≥ 0.25 followed
+4. **Length and orientation**: `a_eps_peak` is the first peak of ε ≥ 0.25 followed
    by a drop of 0.1 (Marinova & Jogee 2007), searched beyond
    a_min = max(2″, 1 kpc); its PA is the bar orientation. `r_phi` is where the
    m = 2 Fourier phase stops being constant (Rosas-Guevara et al. 2022). The bar
-   semi-length is `a_bar = min(a_eps, r_phi)`: the phase cuts the ε peak when it
+   semi-length is `a_eps = min(a_eps_peak, r_phi)`: the phase cuts the ε peak when it
    falls on a ring or on arms.
 5. **Width**: the image minus its axisymmetric light A0(r) (the round bulge
    and disc) keeps the bar; the semi-width `b_bar` is half its FWHM across the
    bar, mean of four cuts at ±0.5 and ±0.75 of the length.
 6. **Disc and deprojection**: disc ε and PA from the isophotes beyond
-   1.5 `a_bar` with 23.5 < μ_r < 25; sizes are given projected and on the
+   1.5 `a_eps` with 23.5 < μ_r < 25; sizes are given projected and on the
    disc plane.
 7. **Galaxy size**: Petrosian R50 and R90 on circles, as SDSS.
 8. **Errors**: the PSF σ, FWHM / 2.355, for the length and the width.
@@ -43,7 +43,7 @@ width is not corrected for the PSF (the quadrature subtraction fails for bar
 profiles); compare it with the `PSF` column: in the 448 reference galaxies
 the full width is a median 1.7 PSF, so most bar widths are not resolved.
 
-Validation against the 448 bars of Alonso et al. (2024), band r: `a_bar` /
+Validation against the 448 bars of Alonso et al. (2024), band r: `a_eps` /
 reference = 1.00 ± 0.10, 89 % within 20 %, the same for the 157 galaxies used
 while building the method (90 %) and the 291 never looked at (88 %)
 (`outputs/gallery/reference_1to1.png`). The phase cap acts in 64 of them.
@@ -69,7 +69,7 @@ One image:
 ```python
 from barras.measure import measure_fits
 bar = measure_fits("galaxy_r.fits", z=0.039)       # pixel scale from the WCS
-bar["a_bar"], bar["b_bar"], bar["pa_bar"], bar["bits"]   # errors need psf=FWHM [″]
+bar["a_eps"], bar["b_bar"], bar["pa_bar"], bar["bits"]   # errors need psf=FWHM [″]
 ```
 
 A list of galaxies: only RA and DEC are needed. `build_input.py` adds the
@@ -104,20 +104,22 @@ the galaxies that failed and why).
 
 ## Output columns
 
-One row per galaxy and band (14 columns).
+One row per galaxy and band (15 columns). A_EPS and A_EVEN are two definitions of the bar semi-length
+(radius from the centre to the tip; the full length is 2a); the user picks one, the same for pairs and control.
 
 | Column | Meaning |
 |---|---|
 | `TARGETID`, `RA`, `DEC`, `Z` | galaxy, position [deg] and redshift (from the input list; Z may be NaN) |
 | `BAND` | r or z |
-| `A_OBS`, `A_OBS_ERR` | bar semi-length, observed, and its error = PSF / 2.355 [″] |
+| `A_EPS`, `A_EPS_ERR` | a_ε, semi-length from the ellipticity peak of the isophotes, capped where the m = 2 phase stops being constant (bit 1), observed, and its error = PSF / 2.355 [″] |
+| `A_EVEN` | a_even, semi-length from the even Fourier modes: radius where the even excess (m = 2, 4, 6) along the bar axis drops to half its maximum (shorter of the φ2 and PA axes), observed [″] |
 | `B_OBS`, `B_OBS_ERR` | bar semi-width, observed, and its error [″] |
 | `PA_BAR` | bar PA [deg, north through east] |
 | `PSF` | seeing FWHM of that image [″]; sizes of the order of it are not resolved |
 | `R50`, `R90` | Petrosian radii of the galaxy [″] |
-| `BAR_BITS` | 0 = clean; sum of: 1 the phase end cut the ε peak, 2 more than one candidate ε peak inside the phase end (look at it), 4 disc inclined > 70°, 8 \|a_r / a_z − 1\| > 0.15, 16 no ε peak met the criteria (no bar: A, B and PA are NaN), 32 the centre found is more than 1 PSF FWHM from the DESI position (in about half of them the fibre is off the nucleus and the bar is measured about the wrong point) |
+| `BAR_BITS` | 0 = clean; sum of: 1 the phase end cut the ε peak, 2 more than one candidate ε peak inside the phase end (look at it), 4 disc inclined > 70°, 8 \|a_r / a_z − 1\| > 0.15, 16 no ε peak met the criteria (no bar: A, B and PA are NaN), 32 the centre found is more than 1 PSF FWHM from the DESI position (in about half of them the fibre is off the nucleus and the bar is measured about the wrong point), 64 A_EVEN > max(r_φ, 2 A_EPS): A_EVEN likely reached a ring, arm or source beyond the bar |
 
-`--all-columns` keeps everything `measure_image` returns (a_eps, r_phi, centre,
+`--all-columns` keeps everything `measure_image` returns (a_eps_peak, r_phi, centre,
 disc, deprojected sizes), to check the method. `tools/steps.py: show_method`
 draws the method for one galaxy (`docs/barras.pdf`, figure "El método en una columna").
 

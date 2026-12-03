@@ -2,7 +2,7 @@
 Our bars against the reference measurements, split into the galaxies of
 the DESI parent sample (used while building the method) and the new ones
 (never looked at): median ratio, half 16–84 % range and fraction within 20 %
-for the semi-length a_bar, the width W_bar = 2 b_bar and the isophote width 2 b_iso (a table with --all-columns).
+for the semi-length a_eps, the width W_bar = 2 b_bar and the isophote width 2 b_iso (a table with --all-columns).
 
 Usage:
     python tools/compare_reference.py --bars outputs/bars/bars_reference_desi.parquet \\
@@ -36,7 +36,7 @@ def main():
 
     d = pd.read_parquet(args.bars).merge(
         pd.read_parquet(args.reference)[["TARGETID", "a_ref", "b_ref", "in_desi"]], on="TARGETID")
-    quantities = [("semi-length a", "a_bar", lambda g: g.a_ref),
+    quantities = [("semi-length a", "a_eps", lambda g: g.a_ref),
                   ("width W (image − A0, no bulge)", "W_bar", lambda g: 2 * g.b_ref),
                   ("width W (isophote, with bulge)", "W_iso", lambda g: 2 * g.b_ref)]
     d["W_iso"], d["W_bar"] = 2 * d["b_iso"], 2 * d["b_bar"]

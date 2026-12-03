@@ -72,7 +72,7 @@ raw = np.array(raw)
 good = np.isin(raw[:, 2], (0, 2))
 stuck = good & (np.abs(raw[:, 1] - 0.2) < 1e-9)
 print(f"(c) {STUCK}: {stuck.sum()} isofotas con ε = 0.2 exacto entre {raw[stuck, 0].min():.1f} y "
-      f"{raw[stuck, 0].max():.1f}″; a_ε actual = {g['b']['a_eps']:.1f}″")
+      f"{raw[stuck, 0].max():.1f}″; a_ε actual = {g['b']['a_eps_peak']:.1f}″")
 ax[2].plot(g["a"], g["eps"], ".", ms=2, color=e.ISO, label="ahora")
 ax[2].plot(raw[good, 0], raw[good, 1], "o", ms=2.5, mfc="none", mec=e.FOU, mew=0.6, label="antes (desde 3.9$''$)")
 ax[2].plot(raw[stuck, 0], raw[stuck, 1], "s", ms=3, mfc="none", mec="k", mew=0.6, label=r"$\varepsilon = 0.2$ sin moverse")

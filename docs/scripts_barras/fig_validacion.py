@@ -1,4 +1,4 @@
-"""Figura: el catálogo vigente frente a Valeria (448, proyectado). (a) semilargo A_OBS frente al de Valeria, r y z;
+"""Figura: el catálogo vigente frente a Valeria (448, proyectado). (a) semilargo A_EPS frente al de Valeria, r y z;
 (b) semiancho B_OBS frente al de Valeria; (c) diferencia r − z del semilargo en unidades de su error combinado,
 con la semi-normal esperada si el error fuera exacto."""
 import matplotlib.pyplot as plt
@@ -12,25 +12,25 @@ cat = pd.read_parquet(e.ROOT / "outputs/bars/bars_reference_desi_rz.parquet")
 ref = pd.read_parquet(e.ROOT / "outputs/sample/reference_all.parquet")[["TARGETID", "a_ref", "b_ref"]]
 d = cat.merge(ref, on="TARGETID")
 for b, g in d.groupby("BAND"):
-    q = g.A_OBS / g.a_ref
+    q = g.A_EPS / g.a_ref
     ok = (q - 1).abs() < 0.2
     print(f"{b}: a < 20 %: {ok.mean():.3f} (limpias {ok[g.BAR_BITS == 0].mean():.3f}, n = {(g.BAR_BITS == 0).sum()}); "
           f"mediana {q.median():.3f}; cortas {(q < 0.8).mean():.3f}, largas {(q > 1.2).mean():.3f}; "
           f"b/b_ref mediana {(g.B_OBS / g.b_ref).median():.2f}")
-p = d.pivot(index="TARGETID", columns="BAND", values=["A_OBS", "A_OBS_ERR"])
-k = (p.A_OBS.r - p.A_OBS.z).abs() / np.hypot(p.A_OBS_ERR.r, p.A_OBS_ERR.z)
+p = d.pivot(index="TARGETID", columns="BAND", values=["A_EPS", "A_EPS_ERR"])
+k = (p.A_EPS.r - p.A_EPS.z).abs() / np.hypot(p.A_EPS_ERR.r, p.A_EPS_ERR.z)
 print(f"|r − z| / σ: < 1 en {(k < 1).mean():.2f}, < 2 en {(k < 2).mean():.2f} (gaussiano: 0.68, 0.95)")
 
 e.cm.style(e.W2)
 fig, axs = plt.subplots(1, 3, figsize=(e.W2, 0.34 * e.W2), layout="constrained")
-for ax, col, refcol, lim, title in ((axs[0], "A_OBS", "a_ref", (1.5, 40), "(a) semilargo"),
+for ax, col, refcol, lim, title in ((axs[0], "A_EPS", "a_ref", (1.5, 40), "(a) semilargo"),
                                     (axs[1], "B_OBS", "b_ref", (0.5, 15), "(b) semiancho")):
     for band, c in (("r", "C0"), ("z", "C1")):
         g = d[d.BAND == band]
         ax.plot(g[refcol], g[col], ".", ms=1.8, color=c, alpha=0.6, label=band)
     x = np.array(lim)
     ax.plot(x, x, color="k", lw=0.6)
-    if col == "A_OBS":
+    if col == "A_EPS":
         ax.fill_between(x, 0.8 * x, 1.2 * x, color="0.85", lw=0)
     ax.set_xscale("log"), ax.set_yscale("log")
     ax.set_xlim(lim), ax.set_ylim(lim)

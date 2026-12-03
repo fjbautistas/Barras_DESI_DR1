@@ -13,7 +13,7 @@ d = pd.read_parquet(e.DATA / "bars_reference_desi.parquet").merge(
     on="TARGETID")
 d["L_ref_kpc"] = 2 * d.a_ref * d.kpc_per_arcsec_ref
 rows = []
-for lab, x, ref in [("a isofotas", d.a_eps, d.a_ref), ("a Fourier", d.a_fourier, d.a_ref),
+for lab, x, ref in [("a isofotas", d.a_eps_peak, d.a_ref), ("a Fourier", d.a_fourier, d.a_ref),
                     ("W isofotas", 2 * d.b_bar, 2 * d.b_ref), ("W combinada", d.W_comb, 2 * d.b_ref),
                     ("L kpc", d.L_proj_kpc, d.L_ref_kpc)]:
     for grp, m in [("157", d.in_desi), ("291", ~d.in_desi), ("448", d.in_desi | ~d.in_desi)]:
@@ -22,11 +22,11 @@ for lab, x, ref in [("a isofotas", d.a_eps, d.a_ref), ("a Fourier", d.a_fourier,
 tab = pd.DataFrame(rows, columns=["cantidad", "grupo", "N", "mediana", "semiancho", "frac<20%"])
 print(tab.round(2).to_string(index=False))
 print("kpc/″ nuestro / Valeria: mediana", (d.kpc_per_arcsec / d.kpc_per_arcsec_ref).median().round(3))
-print("muy alejadas (a fuera de 0.6-1.5):", ((d.a_eps / d.a_ref < 0.6) | (d.a_eps / d.a_ref > 1.5)).sum())
+print("muy alejadas (a fuera de 0.6-1.5):", ((d.a_eps_peak / d.a_ref < 0.6) | (d.a_eps_peak / d.a_ref > 1.5)).sum())
 
 e.cm.style(e.W2)
 fig, ax = plt.subplots(1, 3, figsize=(e.W2, 0.36 * e.W2), layout="constrained")
-panels = [(ax[0], [(d.a_eps, d.a_ref, e.ISO, "isofotas")], r"semilargo $a$ [$^{\prime\prime}$]", 22),
+panels = [(ax[0], [(d.a_eps_peak, d.a_ref, e.ISO, "isofotas")], r"semilargo $a$ [$^{\prime\prime}$]", 22),
           (ax[1], [(2 * d.b_bar, 2 * d.b_ref, e.ISO, "isofotas"), (d.W_comb, 2 * d.b_ref, e.COMB, "combinada")],
            r"ancho $W$ [$^{\prime\prime}$]", 16),
           (ax[2], [(d.L_proj_kpc, d.L_ref_kpc, e.ISO, "isofotas")], r"largo $L$ [kpc]", 40)]

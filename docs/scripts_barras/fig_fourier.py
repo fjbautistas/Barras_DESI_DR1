@@ -52,7 +52,7 @@ for k, (R, col, tag) in enumerate([(8, e.ISO, "(b) $r = 8''$, barra"), (25, e.CO
 rv, a2v, sig = fv.phase_scatter(f["r"], f["a0"], f["am"], f["bm"], e.A_MIN / ps)
 r_phi = fv.phase_end(f["r"], f["a0"], f["am"], f["bm"], e.A_MIN / ps) * ps
 i_pk = np.flatnonzero(np.isfinite(sig))[0]
-print(f"pico de A2/A0 en {rv[i_pk] * ps:.2f}″, r_phi = {r_phi:.2f}″, a_eps = {g['b']['a_eps']:.2f}″")
+print(f"pico de A2/A0 en {rv[i_pk] * ps:.2f}″, r_phi = {r_phi:.2f}″, a_eps_peak = {g['b']['a_eps_peak']:.2f}″")
 ra = f["r"] * ps
 s = fig.add_subplot(gs[1, 0])
 s.plot(rv * ps, a2v, color=e.FOU, lw=0.9)
@@ -75,6 +75,6 @@ for s_ in (s, s2, s3):
     s_.axvspan(0, e.A_MIN, color="0.9", lw=0)
     s_.axvspan(rv[i_pk] * ps, r_phi, color=e.FOU, alpha=0.12, lw=0)
     s_.axvline(r_phi, color=e.FOU, lw=0.8)
-    s_.axvline(g["b"]["a_eps"], color=e.ISO, lw=0.8)
+    s_.axvline(g["b"]["a_eps_peak"], color=e.ISO, lw=0.8)
     s_.axvline(e.A_REF_EXAMPLE, color=e.REF, lw=0.7, ls="--")
 e.save(fig, "fourier")

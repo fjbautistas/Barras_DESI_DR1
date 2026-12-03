@@ -7,10 +7,10 @@ import numpy as np
 import _estilo as e
 
 r = np.linspace(0.5, 20, 400)
-a_bar, phib = 10.0, np.deg2rad(20)
-Zb = 0.5 * np.exp(-(r / a_bar) ** 6) * (r / a_bar) ** 1 * np.exp(2j * phib)         # barra: fase fija
-amp_s = 0.35 / (1 + np.exp(-(r - a_bar) / 1.0))                                     # brazo: nace en la punta
-Zs = amp_s * np.exp(2j * (phib + np.deg2rad(70) + np.log(r / a_bar) / np.tan(np.deg2rad(20))))
+a_eps, phib = 10.0, np.deg2rad(20)
+Zb = 0.5 * np.exp(-(r / a_eps) ** 6) * (r / a_eps) ** 1 * np.exp(2j * phib)         # barra: fase fija
+amp_s = 0.35 / (1 + np.exp(-(r - a_eps) / 1.0))                                     # brazo: nace en la punta
+Zs = amp_s * np.exp(2j * (phib + np.deg2rad(70) + np.log(r / a_eps) / np.tan(np.deg2rad(20))))
 Zt = Zb + Zs
 
 e.cm.style(e.W2)
@@ -33,7 +33,7 @@ s.plot(r, abs(Zb), color=e.ISO, label="barra")
 s.plot(r, abs(Zs), color=e.COMB, label="brazo")
 s.plot(r, abs(Zt), "k", label=r"medido: $|Z_b + Z_s|$")
 s.plot(r, abs(Zb) + abs(Zs), ":", color="0.5", label=r"$|Z_b| + |Z_s|$ (no es lo que se mide)")
-s.axvline(a_bar, color=e.REF, ls="--", lw=0.8)
+s.axvline(a_eps, color=e.REF, ls="--", lw=0.8)
 s.set_xlabel("$r$"), s.set_ylabel("$A_2/A_0$")
 s.legend(fontsize=5, frameon=False)
 s.set_title("(b) las amplitudes no se suman", fontsize=6.5)

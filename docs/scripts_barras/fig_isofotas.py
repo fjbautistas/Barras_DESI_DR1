@@ -11,7 +11,7 @@ g = e.galaxy(e.EXAMPLE)
 ps, t, b = g["ps"], g["t"], g["b"]
 ok = np.isin(t["stop_code"], e.bar.GOOD_STOP)
 mu = 22.5 - 2.5 * np.log10(np.clip(np.array(t["intens"])[ok], 1e-6, None) / ps**2)
-print(f"a_eps = {b['a_eps']:.2f}″  eps_bar = {b['eps_bar']:.3f}  a_up = {b['a_up']:.2f}″  "
+print(f"a_eps_peak = {b['a_eps_peak']:.2f}″  eps_bar = {b['eps_bar']:.3f}  a_up = {b['a_up']:.2f}″  "
       f"PA_bar (imagen) = {b['pa_bar']:.1f}°  b = {b['b_bar']:.2f}″  isofotas buenas: {ok.sum()}/{len(t)}")
 
 e.cm.style(e.W2)
@@ -22,7 +22,7 @@ a.imshow(g["img"], origin="lower", cmap="gray_r", norm=e.asinh_norm(g["img"], 99
 for r in t[ok][::5]:
     a.add_patch(Ellipse((r["x0"], r["y0"]), 2 * r["sma"], 2 * r["sma"] * (1 - r["ellipticity"]),
                         angle=float(r["pa"]), fill=False, lw=0.4, color="0.55"))
-a.add_patch(Ellipse((g["x0"], g["y0"]), 2 * b["a_eps"] / ps, 2 * b["b_bar"] / ps, angle=b["pa_bar"],
+a.add_patch(Ellipse((g["x0"], g["y0"]), 2 * b["a_eps_peak"] / ps, 2 * b["b_bar"] / ps, angle=b["pa_bar"],
                     fill=False, lw=1.2, color=e.ISO))
 e.zoom(a, g["x0"], g["y0"], 35 / ps)
 a.set_title("(a) elipses ajustadas; azul: la de $a_\\varepsilon$", fontsize=6.5)
@@ -32,7 +32,7 @@ for k, (y, lab, tag) in enumerate(panels):
     s = fig.add_subplot(gs[k, 1])
     s.plot(g["a"], y, ".", ms=2, color=e.ISO)
     s.axvspan(0, e.A_MIN, color="0.9", lw=0)
-    s.axvline(b["a_eps"], color=e.ISO, lw=0.8)
+    s.axvline(b["a_eps_peak"], color=e.ISO, lw=0.8)
     s.axvline(e.A_REF_EXAMPLE, color=e.REF, lw=0.7, ls="--")
     s.set_xlim(0, 45)
     s.set_ylabel(lab)

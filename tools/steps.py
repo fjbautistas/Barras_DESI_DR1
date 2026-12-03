@@ -87,29 +87,29 @@ def show_isophotes(img, t, x0, y0, half, every=4, figsize=(5, 5)):
 
 
 def show_profiles(a, eps, pa, b, a_min, a_ref=None, figsize=(7, 5)):
-    """ε(a) and PA(a); dotted: the ε peak a_eps; grey band: a < a_min."""
+    """ε(a) and PA(a); dotted: the ε peak a_eps_peak; grey band: a < a_min."""
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=figsize, sharex=True)
     ax1.plot(a, eps, "o", ms=3, color="C0")
     ax2.plot(a, pa, "o", ms=3, color="C0")
     for ax in (ax1, ax2):
         ax.axvspan(0, a_min, color="0.9")
-        ax.axvline(b["a_eps"], color="k", ls=":", lw=1)
+        ax.axvline(b["a_eps_peak"], color="k", ls=":", lw=1)
         if a_ref:
             ax.axvline(a_ref, **REF)
     ax1.axhline(0.25, color="0.5", ls=":", lw=1)
     ax1.set_ylabel(r"$\varepsilon$"), ax2.set_ylabel("PA [deg]"), ax2.set_xlabel("a [arcsec]")
-    ax1.set_xlim(0, 3 * b["a_eps"])
+    ax1.set_xlim(0, 3 * b["a_eps_peak"])
     fig.tight_layout()
 
 
-def show_phase(img, x0, y0, pa_bar, pixscale, r, a0, am, bm, a_eps, r_phi, a_min, a_ref=None, figsize=(12, 5)):
+def show_phase(img, x0, y0, pa_bar, pixscale, r, a0, am, bm, a_eps_peak, r_phi, a_min, a_ref=None, figsize=(12, 5)):
     """The image with the bar on x and, against r [arcsec], A2/A0 and the m = 2 phase φ2.
-    Dotted: ε peak a_eps; dash-dot (C2): phase end r_phi; solid: the bar a = min(a_eps, r_phi)."""
+    Dotted: ε peak a_eps_peak; dash-dot (C2): phase end r_phi; solid: the bar a = min(a_eps_peak, r_phi)."""
     a2, phi2 = np.hypot(am[:, 1], bm[:, 1]) / a0, np.degrees(np.unwrap(np.arctan2(bm[:, 1], am[:, 1])) / 2)
-    radii = [(a_eps, dict(color="k", ls=":", lw=1)), (r_phi, dict(color="C2", ls="-.", lw=1)),
-             (np.fmin(a_eps, r_phi), dict(color="k", ls="-", lw=1))]
+    radii = [(a_eps_peak, dict(color="k", ls=":", lw=1)), (r_phi, dict(color="C2", ls="-.", lw=1)),
+             (np.fmin(a_eps_peak, r_phi), dict(color="k", ls="-", lw=1))]
     radii += [(a_ref, REF)] if a_ref else []
-    xmax = 2.5 * max(a_eps, np.nan_to_num(r_phi))
+    xmax = 2.5 * max(a_eps_peak, np.nan_to_num(r_phi))
     fig = plt.figure(figsize=figsize)
     gs = fig.add_gridspec(2, 2, width_ratios=[1, 1.4])
     im, ax1, ax2 = fig.add_subplot(gs[:, 0]), fig.add_subplot(gs[0, 1]), fig.add_subplot(gs[1, 1])
@@ -146,16 +146,16 @@ def show_modes(img, r, a0, am, bm, x0, y0, radii_px, figsize=None):
     fig.tight_layout()
 
 
-def show_bar_only(bo, x0, y0, half, angle_deg, a_bar_px, w_px, figsize=(5, 5)):
+def show_bar_only(bo, x0, y0, half, angle_deg, a_eps_px, w_px, figsize=(5, 5)):
     """Bar-only image (m = 2, 4, 6) with the bar on x; dotted: where the width is measured."""
     rot, cx, cy = bar_on_x(bo, x0, y0, angle_deg)
     fig, ax = plt.subplots(figsize=figsize)
     lim = np.nanpercentile(np.abs(rot), 99.5)
     ax.imshow(rot, origin="lower", cmap="RdBu_r", vmin=-lim, vmax=lim)
-    ax.plot(*boxy(a_bar_px, w_px / 2, 0, cx, cy), color="k", lw=1)
+    ax.plot(*boxy(a_eps_px, w_px / 2, 0, cx, cy), color="k", lw=1)
     for f in (0.5, 0.75):
         for s in (-1, 1):
-            ax.axvline(cx + s * f * a_bar_px, color="k", lw=1, ls=":")
+            ax.axvline(cx + s * f * a_eps_px, color="k", lw=1, ls=":")
     ax.set_xlim(cx - half, cx + half), ax.set_ylim(cy - half, cy + half)
     ax.set_xticks([]), ax.set_yticks([])
 
@@ -165,7 +165,7 @@ def show_bar(img, res, pixscale, half, a_ref=None, figsize=(10, 5)):
     (circles: the reference ends)."""
     x0, y0 = res["x0"], res["y0"]
     angle = res["pa_bar"] + 90  # back to the image frame, from +x
-    a, w = res["a_bar"] / pixscale, 2 * res["b_bar"] / pixscale
+    a, w = res["a_eps"] / pixscale, 2 * res["b_bar"] / pixscale
     rot, cx, cy = bar_on_x(img, x0, y0, angle)
     fig, ax = plt.subplots(1, 2, figsize=figsize)
     _show(ax[0], img, x0, y0, half)
@@ -184,17 +184,17 @@ def show_bands(img, res, eps_prof, pixscale, a_ref, title=None, figsize=(10, 4))
     angle = res["r"]["pa_bar"] + 90
     rot, cx, cy = bar_on_x(img, res["r"]["x0"], res["r"]["y0"], angle)
     fig, ax = plt.subplots(1, 2, figsize=figsize, gridspec_kw={"width_ratios": [1, 1.4]})
-    _show(ax[0], rot, cx, cy, 1.6 * max(res["r"]["a_bar"], res["z"]["a_bar"], a_ref or 0) / pixscale)
+    _show(ax[0], rot, cx, cy, 1.6 * max(res["r"]["a_eps"], res["z"]["a_eps"], a_ref or 0) / pixscale)
     if a_ref:
         for s in (-1, 1):
             ax[0].plot(cx + s * a_ref / pixscale, cy, "o", mfc="none", mec="k", ms=8)
         ax[1].axvline(a_ref, **REF, label=f"reference: {a_ref:.1f}{ARCSEC}")
     for b, r in res.items():
         turn = r["pa_bar"] + 90 - angle
-        ax[0].plot(*boxy(r["a_bar"] / pixscale, r["b_bar"] / pixscale, turn, cx, cy), color=BAND[b], lw=1)
-        ax[1].plot(*eps_prof[b], ".", ms=3, color=BAND[b], label=f"{b}: a = {r['a_bar']:.1f}{ARCSEC}")
-        ax[1].axvline(r["a_bar"], color=BAND[b], lw=1)
-    ax[1].set(xlim=(0, 2.5 * max(r["a_bar"] for r in res.values())), xlabel="a [arcsec]", ylabel=r"$\varepsilon$")
+        ax[0].plot(*boxy(r["a_eps"] / pixscale, r["b_bar"] / pixscale, turn, cx, cy), color=BAND[b], lw=1)
+        ax[1].plot(*eps_prof[b], ".", ms=3, color=BAND[b], label=f"{b}: a = {r['a_eps']:.1f}{ARCSEC}")
+        ax[1].axvline(r["a_eps"], color=BAND[b], lw=1)
+    ax[1].set(xlim=(0, 2.5 * max(r["a_eps"] for r in res.values())), xlabel="a [arcsec]", ylabel=r"$\varepsilon$")
     ax[1].legend(frameon=False)
     fig.tight_layout()
 
@@ -222,7 +222,7 @@ def _sizes(band, r):
     """Text over the image of one band: a and b with errors, in arcsec and (with z) kpc, and the PSF."""
     k = bar.kpc_per_arcsec(r["Z"]) if np.isfinite(r.get("Z", np.nan)) else np.nan
     lines = [f"band {band}"]
-    for name, v, e in (("a", r["a_bar"], r["a_bar_err"]), ("b", r["b_bar"], r["b_bar_err"])):
+    for name, v, e in (("a", r["a_eps"], r["a_eps_err"]), ("b", r["b_bar"], r["b_bar_err"])):
         kpc = f" = {_digits(k * v, k * e)} kpc" if np.isfinite(k) else ""
         lines.append(f"${name}$ = {_digits(v, e)}{ARCSEC}{kpc}")
     return "\n".join(lines + [f"PSF {r['psf']:.1f}{ARCSEC}"])
@@ -230,8 +230,8 @@ def _sizes(band, r):
 
 def show_method(res, name, cut_dir, pixscale, a_ref=None, a_wz=None, survey="desi", horizontal=False, figsize=None):
     """The criteria of the bar length against the distance along the bar, in r (C0) and z (C1):
-    the r image with the bar on x, ε with its peak a_eps (▼), A2/A0 and the phase scatter σφ
-    with the phase end r_phi (●, σφ = 0.1 rad). Solid: the bar a = min(a_eps, r_phi);
+    the r image with the bar on x, ε with its peak a_eps_peak (▼), A2/A0 and the phase scatter σφ
+    with the phase end r_phi (●, σφ = 0.1 rad). Solid: the bar a = min(a_eps_peak, r_phi);
     shaded, on the two phase rows: from the A2/A0 peak to the phase end.
     Dotted horizontals: the threshold of each criterion. Optional verticals,
     drawn only if given: the visual reference a_ref (black dashed) and Wang & Zhou 2025 a_wz
@@ -244,7 +244,7 @@ def show_method(res, name, cut_dir, pixscale, a_ref=None, a_wz=None, survey="des
     prof = {b: (*_phase_profile(cut_dir / f"{name}_{survey}_{b}.fits", r, pixscale),
                 *bar.profiles(Table.read(cut_dir / f"{name}_{survey}_{b}_iso.ecsv"), pixscale)[:2])
             for b, r in res.items()}
-    xmax = 2 * np.nanmax([v for r in res.values() for v in (r["a_eps"], r["r_phi"])] + [a_ref or 0, a_wz or 0])
+    xmax = 2 * np.nanmax([v for r in res.values() for v in (r["a_eps_peak"], r["r_phi"])] + [a_ref or 0, a_wz or 0])
     wz = dict(color="k", ls="-.", lw=1)
     wz_label = r"Wang \& Zhou" if plt.rcParams["text.usetex"] else "Wang & Zhou"
 
@@ -270,7 +270,7 @@ def show_method(res, name, cut_dir, pixscale, a_ref=None, a_wz=None, survey="des
     ax_eps, ax_a2, ax_sig = ax[1:]  # the ε criterion first, then the two of the phase
     for b, (r, a2, sigma, a, eps) in prof.items():
         c, rb = BAND[b], res[b]
-        e_pk = np.interp(rb["a_eps"], a, eps)
+        e_pk = np.interp(rb["a_eps_peak"], a, eps)
         r_a2 = r[np.isfinite(sigma)][0] if np.isfinite(sigma).any() else np.nan  # σφ starts at the A2 peak
         for s in (-1, 1):
             if np.isfinite(r_a2) and np.isfinite(rb["r_phi"]):
@@ -279,11 +279,11 @@ def show_method(res, name, cut_dir, pixscale, a_ref=None, a_wz=None, survey="des
             ax_eps.plot(s * a, eps, color=c, lw=1)
             ax_a2.plot(s * r, a2, color=c, lw=1)
             ax_sig.plot(s * r, sigma, color=c, lw=1)
-            ax_eps.plot(s * rb["a_eps"], e_pk + 0.04, "v", color=c, ms=6)
+            ax_eps.plot(s * rb["a_eps_peak"], e_pk + 0.04, "v", color=c, ms=6)
             if np.isfinite(rb["r_phi"]):
                 ax_sig.plot(s * rb["r_phi"], 0.1, "o", color=c, ms=5)
             for axi in ax:
-                axi.axvline(s * rb["a_bar"], color=c, lw=1)
+                axi.axvline(s * rb["a_eps"], color=c, lw=1)
                 if a_ref:
                     axi.axvline(s * a_ref, **REF)
                 if a_wz:
@@ -306,7 +306,7 @@ def show_method(res, name, cut_dir, pixscale, a_ref=None, a_wz=None, survey="des
     for sky, (b, rb) in zip(skies, res.items()):  # each band on its own image: what is drawn is what is seen
         img_b = fits.getdata(cut_dir / f"{name}_{survey}_{b}.fits").astype(float) - rb["sky"]
         _show(sky, img_b, rb["x0"], rb["y0"], 0.75 * xmax / pixscale)
-        sky.plot(*boxy(rb["a_bar"] / pixscale, rb["b_bar"] / pixscale, rb["pa_bar"] + 90, rb["x0"], rb["y0"], c=4),
+        sky.plot(*boxy(rb["a_eps"] / pixscale, rb["b_bar"] / pixscale, rb["pa_bar"] + 90, rb["x0"], rb["y0"], c=4),
                  color=BAND[b], lw=1, ls=":")  # dotted: the image shows where the bar ends
         if a_ref:  # the visual reference as a circle of radius a_ref
             t = np.linspace(0, 2 * np.pi, 200)

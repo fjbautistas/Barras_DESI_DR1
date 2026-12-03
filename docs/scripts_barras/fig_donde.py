@@ -1,7 +1,7 @@
 """Figura donde: qué hay después de la barra decide qué criterio marca su extremo (banda z, 4 casos de las 448).
 Filas: (1) imagen asinh con la barra sobre x; (2) mapa de exceso I - A0(r); (3) elipticidad; (4) fase phi2 relativa.
 Radios leídos de tablas ya calculadas (ningún número a mano):
-  A_LOW            el método (measure_galaxy, igual a A_OBS del catálogo; se comprueba)
+  A_LOW            el método (measure_galaxy, igual a A_EPS del catálogo; se comprueba)
   inflexiones      data/data_barras/inflexiones_448.parquet (A_INF_PHI, A_INF_I)
   R_b              data/data_barras/contraste_448.parquet (R_B_B, Cuomo/Aguerri, interpretación provisional)
 Referencia visual (Valeria): solo dibujada, negro a trazos."""
@@ -37,8 +37,8 @@ fig, axs = plt.subplots(4, 4, figsize=(e.W2, 0.9 * e.W2), gridspec_kw=dict(heigh
 for c, (tid, caso) in enumerate(CASOS):
     row = REF.loc[tid]
     res = measure_galaxy(row, e.CUT, band=BAND, reuse_iso=True)
-    vals = dict(A_LOW=res["a_bar"], A_INF_PHI=INF.loc[tid, "A_INF_PHI"], A_INF_I=INF.loc[tid, "A_INF_I"], R_B_B=CON.loc[tid, "R_B_B"])
-    assert abs(res["a_bar"] - CAT.loc[tid, "A_OBS"]) < 0.01 and abs(res["a_bar"] - INF.loc[tid, "A_LOW"]) < 0.01, tid
+    vals = dict(A_LOW=res["a_eps"], A_INF_PHI=INF.loc[tid, "A_INF_PHI"], A_INF_I=INF.loc[tid, "A_INF_I"], R_B_B=CON.loc[tid, "R_B_B"])
+    assert abs(res["a_eps"] - CAT.loc[tid, "A_EPS"]) < 0.01 and abs(res["a_eps"] - INF.loc[tid, "A_LOW"]) < 0.01, tid
     vr = float(row.a_ref)
     print(f"{tid} ({caso}): " + "  ".join(f"{k} {v:.2f}" for k, v in vals.items()) + f"  PSF {res['psf']:.2f}  ref. visual {vr:.2f}")
     img = fits.getdata(e.CUT / f"{tid}_desi_{BAND}.fits").astype(float)
@@ -68,7 +68,7 @@ for c, (tid, caso) in enumerate(CASOS):
     a, eps, pa = bar.profiles(Table.read(e.CUT / f"{tid}_desi_{BAND}_iso.ecsv"), ps)
     ok = np.isfinite(a0) & np.isfinite(am[:, 1]); rr = r[ok] * ps
     ph = savgol_filter(np.degrees(np.unwrap(2 * np.arctan2(bm[ok, 1], am[ok, 1])) / 2), 10, 2)
-    ph = ph - np.interp(res["a_bar"], rr, ph)
+    ph = ph - np.interp(res["a_eps"], rr, ph)
     for k, (x, y) in enumerate(((a, median_filter(eps, 3, mode="nearest")), (rr, ph))):
         ax = axs[k + 2, c]
         ax.plot(x, y, color="k", lw=0.8); ax.set_xlim(0, xmax)

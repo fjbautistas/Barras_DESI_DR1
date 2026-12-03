@@ -33,15 +33,15 @@ def _one(row, b, cut_dir, survey):
             sky, _, mask, galaxy = isophotes.sky_and_mask(img)
             img = img - sky
             x0, y0 = isophotes.galaxy_centre(img, galaxy)
-            iso = dict(a_eps=b.a_eps / ps, eps_bar=b.eps_bar, pa_bar=b.pa_bar,
+            iso = dict(a_eps_peak=b.a_eps_peak / ps, eps_bar=b.eps_bar, pa_bar=b.pa_bar,
                        eps_disk=b.eps_disk, pa_disk=b.pa_disk, h0=row.SHAPE_R / 1.68 / ps)
             p, chi2, ok, model = decompose.fit(img, ivar, mask, psf,
                                                decompose.model_config(x0, y0, iso, img, ps))
             fits.writeto(cut_dir / f"{name}_{survey}_model.fits", model.astype(np.float32), overwrite=True)
             out = {"TARGETID": row.TARGETID, "chi2r": chi2, "converged": ok}
             out.update({k.replace(":", "_"): v for k, v in p.items()})
-            out["bar_a"] = p["bar:a_bar"] * ps
-            out["bar_b"] = p["bar:a_bar"] * (1 - p["bar:ell"]) * ps
+            out["bar_a"] = p["bar:a_eps"] * ps
+            out["bar_b"] = p["bar:a_eps"] * (1 - p["bar:ell"]) * ps
             out["ring_R"] = p["ring:R_ring"] * ps
             return out
     except Exception as err:

@@ -11,7 +11,7 @@ for s in ("desi", "sdss"):
     g = e.galaxy(e.EXAMPLE, s)
     f = e.fourier_of(g)
     res[s] = (g, f)
-    print(f"{s}: a_eps = {g['b']['a_eps']:.2f}″  b = {g['b']['b_bar']:.2f}″  eps = {g['b']['eps_bar']:.2f}  "
+    print(f"{s}: a_eps_peak = {g['b']['a_eps_peak']:.2f}″  b = {g['b']['b_bar']:.2f}″  eps = {g['b']['eps_bar']:.2f}  "
           f"a_fase = {f['fb']['a_phase'] * g['ps']:.2f}″  W_Fourier = {f['w'] * g['ps']:.2f}″  "
           f"W_comb = {f['wc'] * g['ps']:.2f}″  isofotas hasta {g['a'].max():.1f}″")
 
@@ -24,7 +24,7 @@ for k, (s, col) in enumerate([("desi", e.ISO), ("sdss", e.COMB)]):
     rot, cx, cy = e.on_x(g["img"], g["x0"], g["y0"], g["b"]["pa_bar"])
     a = fig.add_subplot(gs[:, k])
     a.imshow(rot, origin="lower", cmap="gray_r", norm=e.asinh_norm(rot))
-    a.plot(*e.boxy(g["b"]["a_eps"] / ps, f["wc"] / 2 / ps, 0, cx, cy), color=e.COMB, lw=1)
+    a.plot(*e.boxy(g["b"]["a_eps_peak"] / ps, f["wc"] / 2 / ps, 0, cx, cy), color=e.COMB, lw=1)
     a.plot(*e.boxy(f["fb"]["a_phase"], f["w"] / 2, f["fb"]["phi2_bar"] - g["b"]["pa_bar"], cx, cy),
            color=e.FOU, lw=0.8)
     e.zoom(a, cx, cy, 22 / ps)

@@ -6,7 +6,7 @@ Usage:
         --output outputs/bars/bars.parquet --band rz --n-jobs 8
 
 The output has the columns of CATALOG (README); --all-columns keeps everything that
-measure_image returns (centre, a_eps, r_phi, disc, ...), to check the method.
+measure_image returns (centre, a_eps_peak, r_phi, disc, ...), to check the method.
 
 On a cluster, download first on a node with internet, then measure in blocks
 (one job per block) and join them with scripts/merge_bars.py:
@@ -29,7 +29,7 @@ from barras.measure import A_MIN, BITS, measure_galaxy
 from barras.utils import write_provenance
 
 CATALOG = {  # output column: measure_image key; sizes observed (on the sky, PSF in) [arcsec]
-    "TARGETID": "TARGETID", "RA": "RA", "DEC": "DEC", "Z": "Z", "BAND": "band", "A_OBS": "a_bar", "A_OBS_ERR": "a_bar_err",
+    "TARGETID": "TARGETID", "RA": "RA", "DEC": "DEC", "Z": "Z", "BAND": "band", "A_EPS": "a_eps", "A_EPS_ERR": "a_eps_err", "A_EVEN": "a_even",
     "B_OBS": "b_bar", "B_OBS_ERR": "b_bar_err", "PA_BAR": "pa_bar", "PSF": "psf", "R50": "R50", "R90": "R90",
     "BAR_BITS": "bits",
 }
@@ -51,7 +51,7 @@ def _run(row, band, args):
 
 def flag_rz(bars, tol=0.15):
     """Set the rz bit where the r and z semi-lengths of a galaxy differ by more than tol."""
-    a = bars.pivot(index="TARGETID", columns="band", values="a_bar")
+    a = bars.pivot(index="TARGETID", columns="band", values="a_eps")
     if not {"r", "z"} <= set(a.columns):
         return bars
     off = (a["r"] / a["z"] - 1).abs() > tol

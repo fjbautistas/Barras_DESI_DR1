@@ -60,7 +60,7 @@ def fourier_of(g, rmax_arcsec=40.0):
     r, a0, am, bm = fourier.polar_modes(g["img"], g["mask"], g["x0"], g["y0"], rmax=rmax_arcsec / ps)
     fb = fourier.bar_length(r, a0, am, bm, r_min=A_MIN / ps)
     w = fourier.bar_width(g["img"].shape, g["x0"], g["y0"], r, am, bm, fb["a_phase"], fb["phi2_bar"])
-    wc = fourier.bar_width(g["img"].shape, g["x0"], g["y0"], r, am, bm, g["b"]["a_eps"] / ps, g["b"]["pa_bar"])
+    wc = fourier.bar_width(g["img"].shape, g["x0"], g["y0"], r, am, bm, g["b"]["a_eps_peak"] / ps, g["b"]["pa_bar"])
     return dict(r=r, a0=a0, am=am, bm=bm, fb=fb, w=w, wc=wc)
 
 

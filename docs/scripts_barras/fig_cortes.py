@@ -36,7 +36,7 @@ ok = np.isin(t["stop_code"], e.bar.GOOD_STOP)
 mu_iso = mu(np.array(t["intens"])[ok])
 fit = (g["a"] > DISK[0]) & (g["a"] < DISK[1])
 k, c0 = np.polyfit(g["a"][fit], mu_iso[fit], 1)
-print(f"h_disco = {1.0857 / k:.1f}″  a_eps = {b['a_eps']:.1f}″  fin del contraste (< {DM_END} mag) = {end:.1f}″  "
+print(f"h_disco = {1.0857 / k:.1f}″  a_eps_peak = {b['a_eps_peak']:.1f}″  fin del contraste (< {DM_END} mag) = {end:.1f}″  "
       f"contraste medio 7-13″ = {dm[(R > 7) & (R < 13)].mean():.2f} mag")
 
 e.cm.style(e.W2)
@@ -68,7 +68,7 @@ c.set_ylabel(r"$\mu_{\rm menor} - \mu_{\rm mayor}$ [mag]")
 c.set_title("(c) contraste barra / interbarra", fontsize=6.5)
 
 for ax in (s, c):
-    ax.axvline(b["a_eps"], color=e.ISO, lw=0.8)
+    ax.axvline(b["a_eps_peak"], color=e.ISO, lw=0.8)
     ax.axvline(end, color="0.4", lw=0.8, ls=":")
     ax.axvline(e.A_REF_EXAMPLE, color=e.REF, lw=0.7, ls="--")
     ax.set_xlim(0, 42 if ax is s else 30)

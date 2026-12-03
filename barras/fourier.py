@@ -70,6 +70,42 @@ def phase_end(r, a0, a, b, r_min, tol=0.1, **kw):
     return r[turned[0] - 1] if turned.size else np.nan
 
 
+def bar_phase(r, a0, a, b, r_min, a2_min=0.2, window=10, order=2):
+    """Bar axis from the Fourier modes [rad, image frame]: the smoothed m = 2 phase φ2 at the
+    first maximum of A2/A0 ≥ a2_min beyond r_min (as in phase_scatter). NaN without one."""
+    a2, phi = np.hypot(a[:, 1], b[:, 1]) / a0, np.unwrap(np.arctan2(b[:, 1], a[:, 1])) / 2
+    ok = np.isfinite(a2) & np.isfinite(phi)
+    if ok.sum() <= 12:
+        return np.nan
+    r, a2, phi = r[ok], savgol_filter(a2[ok], window, order), savgol_filter(phi[ok], window, order)
+    peaks = find_peaks(a2)[0]
+    peaks = peaks[(r[peaks] >= r_min) & (a2[peaks] >= a2_min)]
+    return phi[peaks[0]] if peaks.size else np.nan
+
+
+def even_half_max(r, a0, a, b, t, r_min, frac=0.5):
+    """Half-maximum radius of the even excess along the axis at angle t [rad, image frame], in units of r.
+
+    L(r) = Σ_{m=2,4,6} [a_m cos mt + b_m sin mt] is I − A0 rebuilt with the even modes only, along
+    the bar axis (smoothed, Savitzky–Golay 7, 2). From its maximum beyond r_min, the first radius where
+    L drops below frac × max (linear interpolation). NaN if t is NaN, L never drops, or max ≤ 0.
+    """
+    ok = np.isfinite(a0) & np.isfinite(a).all(1) & np.isfinite(b).all(1)
+    if not np.isfinite(t) or ok.sum() <= 12:
+        return np.nan
+    r, a, b = r[ok], a[ok], b[ok]
+    L = savgol_filter(sum(a[:, m - 1] * np.cos(m * t) + b[:, m - 1] * np.sin(m * t) for m in (2, 4, 6)), 7, 2)
+    sel = np.flatnonzero(r >= r_min)
+    if not sel.size:
+        return np.nan
+    j = sel[np.argmax(L[sel])]
+    below = np.flatnonzero((np.arange(len(r)) > j) & (L < frac * L[j]))
+    if not below.size or L[j] <= 0:
+        return np.nan
+    k = below[0]
+    return float(np.interp(frac * L[j], [L[k], L[k - 1]], [r[k], r[k - 1]]))
+
+
 def residual(img, x, y, x0, y0, r, a0):
     """Image minus its axisymmetric light A0(r) at the points (x, y) [px]: what is left
     is the bar, the arms and the rings; the bulge and the disc, being round, are gone."""
@@ -99,8 +135,8 @@ def _fwhm(prof, i_axis):
     return np.nan_to_num(right, nan=hi + 0.5) - np.nan_to_num(left, nan=lo - 0.5)
 
 
-def bar_width(img, x0, y0, r, a0, a_bar, phi_bar, at=(0.5, 0.75), half_width=2):
-    """Bar full width [px]: mean FWHM of the cuts across the bar at ±at × a_bar.
+def bar_width(img, x0, y0, r, a0, a_eps, phi_bar, at=(0.5, 0.75), half_width=2):
+    """Bar full width [px]: mean FWHM of the cuts across the bar at ±at × a_eps.
 
     Each cut is a line perpendicular to the bar (phi_bar, deg from +x), with 1 px steps,
     on the image minus A0 (residual), averaging 2 half_width + 1 parallel lines; its width
@@ -108,19 +144,19 @@ def bar_width(img, x0, y0, r, a0, a_bar, phi_bar, at=(0.5, 0.75), half_width=2):
     observed one: it includes the PSF. Near the centre the bulge dominates, so the cuts are
     taken at half and three quarters of the bar length.
     """
-    if not (np.isfinite(a_bar) and np.isfinite(phi_bar)):
+    if not (np.isfinite(a_eps) and np.isfinite(phi_bar)):
         return np.nan
     t = np.deg2rad(phi_bar)
-    v = np.arange(-int(a_bar), int(a_bar) + 1)  # across the bar [px]
+    v = np.arange(-int(a_eps), int(a_eps) + 1)  # across the bar [px]
     widths = []
     for f in at:
         for s in (-1, 1):
-            u = s * f * a_bar + np.arange(-half_width, half_width + 1)[:, None]  # along the bar
+            u = s * f * a_eps + np.arange(-half_width, half_width + 1)[:, None]  # along the bar
             x, y = x0 + u * np.cos(t) - v * np.sin(t), y0 + u * np.sin(t) + v * np.cos(t)
             with np.errstate(all="ignore"), warnings.catch_warnings():
                 warnings.simplefilter("ignore", RuntimeWarning)  # mean of an all-masked column: NaN
                 prof = np.nanmean(residual(img, x, y, x0, y0, r, a0), 0)
-            widths.append(_fwhm(prof, int(a_bar)))
+            widths.append(_fwhm(prof, int(a_eps)))
     widths = np.array(widths, float)
     widths = widths[np.isfinite(widths) & (widths > 0)]  # cuts with no measurable width are left out
     return float(widths.mean()) if widths.size else np.nan

@@ -15,8 +15,8 @@ labels = ["v0", "v1", "v2", "v3", "v4"]
 rows = []
 for v in labels:
     d = pd.read_parquet(e.DATA / f"bars_common_desi_{v}.parquet").merge(ref, on="TARGETID")
-    n, med, sig, f20 = e.ratio_stats(d.a_eps.to_numpy(), d.a_ref.to_numpy())
-    q = d.a_eps / d.a_ref
+    n, med, sig, f20 = e.ratio_stats(d.a_eps_peak.to_numpy(), d.a_ref.to_numpy())
+    q = d.a_eps_peak / d.a_ref
     rows.append((v, n, med, sig, f20, int(((q < 0.6) | (q > 1.5)).sum())))
 tab = pd.DataFrame(rows, columns=["versión", "N", "mediana", "semiancho", "frac<20%", "fuera 0.6-1.5"])
 print(tab.round(3).to_string(index=False))

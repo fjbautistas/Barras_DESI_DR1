@@ -23,8 +23,8 @@ x0, y0 = res["x0"], res["y0"]
 yy, xx = np.nonzero(galaxy)
 r, a0, am, bm = fourier.polar_modes(img, mask, x0, y0, rmax=np.hypot(xx - x0, yy - y0).max())
 ang = res["pa_bar"] + 90                     # ángulo de la barra en la imagen, desde +x
-a_px, b_px = res["a_bar"] / ps, res["b_bar"] / ps
-print(f"a = {res['a_bar']:.2f}″  b = {res['b_bar']:.2f}″  W = {2 * res['b_bar']:.2f}″  PSF = {psf:.2f}″  "
+a_px, b_px = res["a_eps"] / ps, res["b_bar"] / ps
+print(f"a = {res['a_eps']:.2f}″  b = {res['b_bar']:.2f}″  W = {2 * res['b_bar']:.2f}″  PSF = {psf:.2f}″  "
       f"W/PSF = {2 * res['b_bar'] / psf:.2f}")
 
 # imagen menos A0 en toda la grilla, y los perfiles de los cortes como en fourier.bar_width

@@ -2,7 +2,7 @@
 Method vs data: our measurements on the same SDSS images as the reference
 (method only), on DESI vs SDSS (data only) and on DESI vs the reference
 (both). Median ratio, half 16–84 % range and fraction within 20 % for the
-semi-length a_bar, the width W_bar = 2 b_bar and the isophote width 2 b_iso (tables with --all-columns).
+semi-length a_eps, the width W_bar = 2 b_bar and the isophote width 2 b_iso (tables with --all-columns).
 
 Usage:
     python tools/compare_surveys.py --desi outputs/bars/bars_reference_desi.parquet \\
@@ -18,7 +18,7 @@ import pandas as pd
 
 from compare_reference import stats
 
-COLS = ["a_bar", "W_bar", "W_iso"]
+COLS = ["a_eps", "W_bar", "W_iso"]
 CASES = [("method: SDSS ours / reference", "sdss", "ref", "tab:blue"),
          ("data: DESI ours / SDSS ours", "desi", "sdss", "tab:purple"),
          ("total: DESI ours / reference", "desi", "ref", "tab:orange")]
@@ -38,13 +38,13 @@ def main():
         t["W_iso"], t["W_bar"] = 2 * t["b_iso"], 2 * t["b_bar"]
         tabs[name] = t.set_index("TARGETID")[COLS]
     r = pd.read_parquet(args.reference).set_index("TARGETID")
-    tabs["ref"] = pd.DataFrame({"a_bar": r.a_ref, "W_bar": 2 * r.b_ref, "W_iso": 2 * r.b_ref})
+    tabs["ref"] = pd.DataFrame({"a_eps": r.a_ref, "W_bar": 2 * r.b_ref, "W_iso": 2 * r.b_ref})
     ids = tabs["ref"].index.intersection(tabs["desi"].index).intersection(tabs["sdss"].index)
 
     rows = []
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.8))
     for ax, (label, num, den, color) in zip(axes, CASES):
-        x, y = tabs[den].loc[ids, "a_bar"], tabs[num].loc[ids, "a_bar"]
+        x, y = tabs[den].loc[ids, "a_eps"], tabs[num].loc[ids, "a_eps"]
         for col in COLS:
             rows.append({"case": label, "quantity": col,
                          **stats(tabs[num].loc[ids, col].to_numpy(), tabs[den].loc[ids, col].to_numpy())})

@@ -44,14 +44,14 @@ for b, im in ims.items():
     iso = B / f"ej_{b}_iso.ecsv"
     m = measure.measure_image(im, PS, Z, iso_path=str(iso))
     res[b] = (m, *e.bar.profiles(Table.read(iso), PS)[:2])
-    print(f"ejemplo {b:5s} a = {m['a_bar']:.2f} ± {ERR * m['a_bar']:.2f}″  W = {m['W_bar']:.2f}″  a/Valeria = {m['a_bar'] / REF:.2f}")
+    print(f"ejemplo {b:5s} a = {m['a_eps']:.2f} ± {ERR * m['a_eps']:.2f}″  W = {m['W_bar']:.2f}″  a/Valeria = {m['a_eps'] / REF:.2f}")
 
 e.cm.style(e.W2)
 fig = plt.figure(figsize=(e.W2, 0.62 * e.W2), layout="constrained")
 gs = fig.add_gridspec(2, 4, height_ratios=[1, 0.85])
 h = 1.45 * 16.5 / PS
 for k, (b, (m, _, _)) in enumerate(res.items()):
-    s = fig.add_subplot(gs[0, k]); aa, c = m["a_bar"], COL[b]
+    s = fig.add_subplot(gs[0, k]); aa, c = m["a_eps"], COL[b]
     rot, cx, cy = e.on_x(ims[b], m["x0"], m["y0"], (m["pa_bar"] + 90) % 180)
     s.imshow(rot, origin="lower", cmap="gray_r",
              norm=ImageNormalize(rot, interval=PercentileInterval(99.8), stretch=AsinhStretch(0.03)))
@@ -64,13 +64,13 @@ for k, (b, (m, _, _)) in enumerate(res.items()):
 p = fig.add_subplot(gs[1, :3])
 for b, (m, x, eps) in res.items():
     p.plot(x, eps, ".-" if b != "suma" else ":", color=COL[b], ms=1.8, lw=0.8, label=LAB[b])
-    p.axvline(m["a_bar"], color=COL[b], lw=0.8)
+    p.axvline(m["a_eps"], color=COL[b], lw=0.8)
 p.axvline(REF, color=e.REF, ls="--", lw=0.8, label="Valeria")
 p.set_xlim(0, 25), p.set_ylim(0, 0.8), p.set_xlabel(r"$a$ [" + AS + "]"), p.set_ylabel(r"$\varepsilon$")
 p.legend(frameon=False, fontsize=5.5, loc="upper left"), p.set_title("(e)", fontsize=6, loc="left")
 s = fig.add_subplot(gs[1, 3])
 for y, (b, (m, _, _)) in enumerate(res.items()):
-    s.errorbar(m["a_bar"], y, xerr=ERR * m["a_bar"], fmt="o", color=COL[b], ms=3, lw=1, capsize=2)
+    s.errorbar(m["a_eps"], y, xerr=ERR * m["a_eps"], fmt="o", color=COL[b], ms=3, lw=1, capsize=2)
 s.axvline(REF, color=e.REF, ls="--", lw=0.8)
 s.axvspan(0.8 * REF, 1.2 * REF, color="0.5", alpha=0.1, lw=0)
 s.set_yticks(range(len(res))), s.set_yticklabels(["$g$", "$r$", "$z$", "suma"]), s.invert_yaxis()

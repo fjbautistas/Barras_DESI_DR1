@@ -19,7 +19,7 @@ import pandas as pd
 
 from barras.utils import write_provenance
 
-REF = {"a_bar_arcsec": "a_ref", "b_bar_arcsec": "b_ref", "id_desi": "id_ref",
+REF = {"a_eps_arcsec": "a_ref", "b_bar_arcsec": "b_ref", "id_desi": "id_ref",
        "kpc_per_arcsec": "kpc_per_arcsec_ref"}
 SHAPE_R_SIZE = 0.66
 

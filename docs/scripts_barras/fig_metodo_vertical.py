@@ -22,5 +22,5 @@ for k, tid in enumerate((39627835815496281, 39628147292897842)):
     fig.savefig(OUT / f"metodo_vertical_{k}.png", dpi=150, bbox_inches="tight")
     plt.close(fig)
     for b, r in res.items():
-        print(f"{tid} {b}: a = {r['a_bar']:.2f} ± {r['a_bar_err']:.2f}″  b = {r['b_bar']:.2f}″  "
+        print(f"{tid} {b}: a = {r['a_eps']:.2f} ± {r['a_eps_err']:.2f}″  b = {r['b_bar']:.2f}″  "
               f"PSF {r['psf']:.2f}″  bits {r['bits']}  (Valeria {row.a_ref:.2f}″)")
