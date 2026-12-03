@@ -13,9 +13,9 @@ the constant m = 2 phase (barras/fourier.py) → bar length a_eps = min(a_eps_pe
 isophotes and deprojection → Petrosian size of the galaxy (barras/size.py).
 
 Output, observed: projected on the sky (as in Alonso et al. 2024) and with the PSF in.
-    a_eps, b_bar  bar semi-length and semi-width [arcsec]; their error is the PSF σ, FWHM / 2.355:
-                  the scale over which the seeing blurs an edge (it covers the r − z difference
-                  of a in 90 % of the 448 reference galaxies)
+    a_eps, b_bar  bar semi-length and semi-width [arcsec]. a_eps_err, a_even_err: calibrated error per
+                  galaxy (barras/errors.py: repeatability r − z ⊕ injected bars, 3–8 %); b_bar_err is the
+                  PSF σ, FWHM / 2.355, the scale over which the seeing blurs an edge
     pa_bar  bar PA [deg, north through east]   eps_bar  ellipticity of the bar isophote
     a_eps_peak, r_phi  the two radii behind a_eps [arcsec] (r_phi NaN: the phase never turns, no cap)
     a_even  the other bar semi-length [arcsec]: half maximum of the even (m = 2, 4, 6) excess along the bar
@@ -39,7 +39,7 @@ from astropy.io import fits
 from astropy.table import Table
 from astropy.wcs import WCS
 
-from barras import bar, cutout, fourier, isophotes, size
+from barras import bar, cutout, errors, fourier, isophotes, size
 
 A_MIN = 2.0  # arcsec: the bar is searched beyond ~1.5 PSF FWHM (DR10 r); provisional
 R_MIN_KPC = 1.0  # kpc: and beyond nuclear rings/bars, resolved in nearby galaxies (S4G test)
@@ -53,6 +53,7 @@ BITS = {  # quality bits of a measurement; 0 = clean
     "off_centre": 32,  # the centre found is > 1 PSF FWHM from the cutout centre (the DESI position): in about
                        # half of them the fibre is off the nucleus and the bar is measured about the wrong point
     "even_far": 64,   # a_even > max(r_phi, 2 a_eps): a_even likely reached a ring, arm or source beyond the bar
+    "unresolved": 128,  # x̂ = 1.233 a_eps / PSF < 2 (barras/errors.py): too small for the seeing, no error is given
 }
 
 
@@ -145,9 +146,12 @@ def measure_image(img, pixscale, z=None, a_min=A_MIN, iso_path=None, reuse_iso=F
     bits = (BITS["phase_capped"] * (a_eps < b["a_eps_peak"]) + BITS["multi"] * (inside.size > 1)
             + BITS["inclined"] * (np.degrees(np.arccos(1 - eps_d)) > I_MAX)
             + BITS["no_peak"] * no_peak + BITS["off_centre"] * (d_centre > psf)  # psf NaN: not flagged
-            + BITS["even_far"] * (a_even > np.fmax(r_phi, 2 * a_eps)))  # fmax skips one NaN; both NaN: not flagged
+            + BITS["even_far"] * (a_even > np.fmax(r_phi, 2 * a_eps))  # fmax skips one NaN; both NaN: not flagged
+            + BITS["unresolved"] * (errors.x_hat(a_eps, psf) < errors.X_MIN))  # NaN a_eps or psf: not flagged
     return {
-        "a_eps": a_eps, "a_eps_err": psf / 2.355, "a_even": a_even, "a_even_phi2": a_even_phi2, "a_even_pa": a_even_pa,
+        "a_eps": a_eps, "a_eps_err": float(a_eps * np.log(10) * errors.log_error("a_eps", a_eps, psf)),
+        "a_even": a_even, "a_even_err": float(a_even * np.log(10) * errors.log_error("a_even", a_eps, psf)),
+        "a_even_phi2": a_even_phi2, "a_even_pa": a_even_pa,
         "b_bar": b_bar, "b_bar_err": psf / 2.355,
         "pa_bar": to_astro_pa(pa_b), "eps_bar": eps_b, "a_eps_peak": b["a_eps_peak"], "r_phi": r_phi,
         "b_iso": a_eps * (1 - eps_b), "R50": r50, "R90": r90, "R50_ell": r50e, "R90_ell": r90e,

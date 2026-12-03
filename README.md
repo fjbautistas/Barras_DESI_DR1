@@ -104,20 +104,34 @@ the galaxies that failed and why).
 
 ## Output columns
 
-One row per galaxy and band (15 columns). A_EPS and A_EVEN are two definitions of the bar semi-length
+One row per galaxy and band (16 columns). A_EPS and A_EVEN are two definitions of the bar semi-length
 (radius from the centre to the tip; the full length is 2a); the user picks one, the same for pairs and control.
 
 | Column | Meaning |
 |---|---|
 | `TARGETID`, `RA`, `DEC`, `Z` | galaxy, position [deg] and redshift (from the input list; Z may be NaN) |
 | `BAND` | r or z |
-| `A_EPS`, `A_EPS_ERR` | a_ε, semi-length from the ellipticity peak of the isophotes, capped where the m = 2 phase stops being constant (bit 1), observed, and its error = PSF / 2.355 [″] |
-| `A_EVEN` | a_even, semi-length from the even Fourier modes: radius where the even excess (m = 2, 4, 6) along the bar axis drops to half its maximum (shorter of the φ2 and PA axes), observed [″] |
+| `A_EPS`, `A_EPS_ERR` | a_ε, semi-length from the ellipticity peak of the isophotes, capped where the m = 2 phase stops being constant (bit 1), observed, and its error (see below) [″] |
+| `A_EVEN`, `A_EVEN_ERR` | a_even, semi-length from the even Fourier modes: radius where the even excess (m = 2, 4, 6) along the bar axis drops to half its maximum (shorter of the φ2 and PA axes), observed, and its error (see below) [″] |
 | `B_OBS`, `B_OBS_ERR` | bar semi-width, observed, and its error [″] |
 | `PA_BAR` | bar PA [deg, north through east] |
 | `PSF` | seeing FWHM of that image [″]; sizes of the order of it are not resolved |
 | `R50`, `R90` | Petrosian radii of the galaxy [″] |
-| `BAR_BITS` | 0 = clean; sum of: 1 the phase end cut the ε peak, 2 more than one candidate ε peak inside the phase end (look at it), 4 disc inclined > 70°, 8 \|a_r / a_z − 1\| > 0.15, 16 no ε peak met the criteria (no bar: A, B and PA are NaN), 32 the centre found is more than 1 PSF FWHM from the DESI position (in about half of them the fibre is off the nucleus and the bar is measured about the wrong point), 64 A_EVEN > max(r_φ, 2 A_EPS): A_EVEN likely reached a ring, arm or source beyond the bar |
+| `BAR_BITS` | 0 = clean; sum of: 1 the phase end cut the ε peak, 2 more than one candidate ε peak inside the phase end (look at it), 4 disc inclined > 70°, 8 \|a_r / a_z − 1\| > 0.15, 16 no ε peak met the criteria (no bar: A, B and PA are NaN), 32 the centre found is more than 1 PSF FWHM from the DESI position (in about half of them the fibre is off the nucleus and the bar is measured about the wrong point), 64 A_EVEN > max(r_φ, 2 A_EPS): A_EVEN likely reached a ring, arm or source beyond the bar, 128 unresolved: 1.233 A_EPS / PSF < 2, no error is given |
+
+**Errors** (`barras/errors.py`). Neither method gives an error by itself (re-measuring with new sky noise
+moves a_even by ~0.1 % and a_eps by ~1.5 %), so the error is calibrated once and read per galaxy:
+
+1. *Calibration.* Repeatability σ_rep: the same bar in the r and z images of the 448 reference galaxies
+   (0.015 dex a_ε, 0.010 dex a_even, per band). Error against a known length σ_bank(x): synthetic bars
+   injected into real DESI cutouts, binned in x = R_true / PSF (half the bank calibrates, the other half
+   validates: 70–71 % within ±σ). R_true is used only here.
+2. *Use.* For each galaxy x̂ = 1.233 A_EPS / PSF, σ_log = √(σ_rep² + σ_bank(x̂)²) [dex], and
+   ERR = A · ln10 · σ_log [″]: 3–8 %. R_true is not needed. Below x̂ = 2 no error (bit 128).
+
+Not in the error: the bias of each rule (given in `barras/errors.py`, not subtracted) and the difference
+between the two definitions (A_EVEN / A_EPS: median +0.03 dex, scatter 0.05 dex), a systematic of the
+choice of method, as the spread between methods in Cuomo et al. (2019). The bank is band r only.
 
 `--all-columns` keeps everything `measure_image` returns (a_eps_peak, r_phi, centre,
 disc, deprojected sizes), to check the method. `tools/steps.py: show_method`

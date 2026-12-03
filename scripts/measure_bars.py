@@ -29,7 +29,7 @@ from barras.measure import A_MIN, BITS, measure_galaxy
 from barras.utils import write_provenance
 
 CATALOG = {  # output column: measure_image key; sizes observed (on the sky, PSF in) [arcsec]
-    "TARGETID": "TARGETID", "RA": "RA", "DEC": "DEC", "Z": "Z", "BAND": "band", "A_EPS": "a_eps", "A_EPS_ERR": "a_eps_err", "A_EVEN": "a_even",
+    "TARGETID": "TARGETID", "RA": "RA", "DEC": "DEC", "Z": "Z", "BAND": "band", "A_EPS": "a_eps", "A_EPS_ERR": "a_eps_err", "A_EVEN": "a_even", "A_EVEN_ERR": "a_even_err",
     "B_OBS": "b_bar", "B_OBS_ERR": "b_bar_err", "PA_BAR": "pa_bar", "PSF": "psf", "R50": "R50", "R90": "R90",
     "BAR_BITS": "bits",
 }
