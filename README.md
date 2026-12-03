@@ -113,7 +113,7 @@ One row per galaxy and band (16 columns). A_EPS and A_EVEN are two definitions o
 | `BAND` | r or z |
 | `A_EPS`, `A_EPS_ERR` | a_ε, semi-length from the ellipticity peak of the isophotes, capped where the m = 2 phase stops being constant (bit 1), observed, and its error (see below) [″] |
 | `A_EVEN`, `A_EVEN_ERR` | a_even, semi-length from the even Fourier modes: radius where the even excess (m = 2, 4, 6) along the bar axis drops to half its maximum (shorter of the φ2 and PA axes), observed, and its error (see below) [″] |
-| `B_OBS`, `B_OBS_ERR` | bar semi-width, observed, and its error [″] |
+| `B_OBS`, `B_OBS_ERR` | bar semi-width, observed, and its error [″] (PSF σ; NaN without width or with bit 128) |
 | `PA_BAR` | bar PA [deg, north through east] |
 | `PSF` | seeing FWHM of that image [″]; sizes of the order of it are not resolved |
 | `R50`, `R90` | Petrosian radii of the galaxy [″] |
@@ -143,7 +143,7 @@ draws the method for one galaxy (`docs/barras.pdf`, figure "El método en una co
 |---|---|
 | `barras/cutout.py` | Legacy viewer cutouts (FITS, JPG; DESI or SDSS), PSF and `SHAPE_R` from Tractor |
 | `barras/isophotes.py` | sky, masks, galaxy centre and the radius-by-radius isophote fit |
-| `barras/bar.py` | the bar in ε(a), PA(a): first peak, flags; kpc per arcsec |
+| `barras/bar.py` | the bar in ε(a), PA(a): first peak and candidates; kpc per arcsec |
 | `barras/fourier.py` | Fourier modes on circles, end of the bar by its phase, the width on the image minus A0 |
 | `barras/measure.py` | one galaxy end to end: disc, deprojection, errors, quality bits |
 | `barras/size.py` | galaxy size: Petrosian R50 and R90 on circles or ellipses |

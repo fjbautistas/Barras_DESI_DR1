@@ -9,7 +9,7 @@ import _estilo as e
 
 g = e.galaxy(e.EXAMPLE)
 ps, t, b = g["ps"], g["t"], g["b"]
-ok = np.isin(t["stop_code"], e.bar.GOOD_STOP)
+ok = np.isin(t["stop_code"], e.isophotes.GOOD_STOP)
 mu = 22.5 - 2.5 * np.log10(np.clip(np.array(t["intens"])[ok], 1e-6, None) / ps**2)
 print(f"a_eps_peak = {b['a_eps_peak']:.2f}″  eps_bar = {b['eps_bar']:.3f}  a_up = {b['a_up']:.2f}″  "
       f"PA_bar (imagen) = {b['pa_bar']:.1f}°  b = {b['b_bar']:.2f}″  isofotas buenas: {ok.sum()}/{len(t)}")

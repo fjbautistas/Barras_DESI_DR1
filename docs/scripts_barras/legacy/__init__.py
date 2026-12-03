@@ -1,2 +1,2 @@
-"""Versions of barras/bar.py and barras/fourier.py before the simplification (Nov 2026).
-Only the figures of docs/barras.pdf use them (upper bound a_up, Fourier length by the phase)."""
+"""Fourier length and width of the bar before the simplification (Nov 2026), kept only for the
+diagnostic line printed by fig_fourier.py."""

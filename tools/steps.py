@@ -3,11 +3,9 @@ Figures of each step of the method (notebooks/01_Barra_ejemplo.ipynb), and the
 two drawing helpers shared with plot_gallery.py: boxy (the drawn bar) and
 bar_on_x (the image rotated with the bar on x).
 
-No colours are fixed here: they come from the active cycle ("C0" = band r,
-"C1" = band z, "C2" = phase end) and fonts from rcParams, so a style set
-before plotting (plt.style.use, or a paper style) applies to every figure.
-Lines have width 1.
-Lines: dotted = ε peak, dash-dot = phase end, solid = bar, black dashed = visual reference.
+Colours come from the active cycle ("C0" band r, "C1" band z, "C2" phase end) and fonts from
+rcParams, so a style set before plotting applies to every figure. Lines of width 1: dotted ε peak,
+dash-dot phase end, solid bar, black dashed visual reference.
 """
 from pathlib import Path
 

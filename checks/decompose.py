@@ -6,13 +6,13 @@ Model, convolved with the Legacy coadd PSF and weighted by the inverse
 variance of each pixel:
   bulge  Sersic       (PA, ell, n, I_e, r_e)
   disk   Exponential  (PA, ell, I_0, h)
-  bar    FerrersBar2D (PA, ell, c0, n, I_0, a_eps): a generalised ellipse
+  bar    FerrersBar2D (PA, ell, c0, n, I_0, a_bar): a generalised ellipse
          |x/a|^(c0+2) + |y/b|^(c0+2) = 1 with a Ferrers profile
-         I = I_0 (1 - (m/a_eps)^2)^n inside it; a_eps is where it reaches 0
+         I = I_0 (1 - (m/a_bar)^2)^n inside it; a_bar is where it reaches 0
   ring   GaussianRing (PA, ell, A, R_ring, sigma_r): without it the bar
          absorbs the light of inner rings and grows.
-The bar comes out as a component of its own: semi-major axis a_eps,
-semi-minor axis a_eps (1 - ell), PA, all from one fit.
+The bar comes out as a component of its own: semi-major axis a_bar,
+semi-minor axis a_bar (1 - ell), PA, all from one fit.
 Starting values come from the isophotes (bar a, ε, PA; disk ε, PA).
 imfit PA is counter-clockwise from +y, i.e. the astronomical PA in
 Legacy cutouts (north up, east left).
@@ -43,7 +43,7 @@ def download_psf_ivar(ra, dec, size, out_dir, name, survey="desi", band="r"):
 COMPONENTS = [  # (name, imfit function, parameters in imfit order)
     ("bulge", "Sersic", ["PA", "ell", "n", "I_e", "r_e"]),
     ("disk", "Exponential", ["PA", "ell", "I_0", "h"]),
-    ("bar", "FerrersBar2D", ["PA", "ell", "c0", "n", "I_0", "a_eps"]),
+    ("bar", "FerrersBar2D", ["PA", "ell", "c0", "n", "I_0", "a_bar"]),
     ("ring", "GaussianRing", ["PA", "ell", "A", "R_ring", "sigma_r"]),
 ]
 
@@ -90,7 +90,7 @@ ell   {min(iso['eps_bar'], 0.9):.2f}   0.2,0.95
 c0    0.5        -0.5,3
 n     2          fixed
 I_0   {i_bar0:.4g}   {i_bar0 / 100:.4g},{i_bar0 * 100:.4g}
-a_eps {a:.2f}   {a / 3:.2f},{a * 3:.2f}
+a_bar {a:.2f}   {a / 3:.2f},{a * 3:.2f}
 FUNCTION GaussianRing
 PA    {pd:.1f}   {pd - 30:.1f},{pd + 30:.1f}
 ell   {ed:.2f}   0,0.85

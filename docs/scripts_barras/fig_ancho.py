@@ -27,18 +27,12 @@ a_px, b_px = res["a_eps"] / ps, res["b_bar"] / ps
 print(f"a = {res['a_eps']:.2f}″  b = {res['b_bar']:.2f}″  W = {2 * res['b_bar']:.2f}″  PSF = {psf:.2f}″  "
       f"W/PSF = {2 * res['b_bar'] / psf:.2f}")
 
-# imagen menos A0 en toda la grilla, y los perfiles de los cortes como en fourier.bar_width
+# imagen menos A0 en toda la grilla, y los perfiles de los cortes de fourier.bar_width
 gy, gx = np.mgrid[:img.shape[0], :img.shape[1]]
 resid = fourier.residual(np.where(mask, np.nan, img), gx.ravel(), gy.ravel(), x0, y0, r, a0).reshape(img.shape)
-t = np.deg2rad(ang)
 v = np.arange(-int(a_px), int(a_px) + 1)
-cuts = []
-for f in (0.5, 0.75):
-    for s in (-1, 1):
-        u = s * f * a_px + np.arange(-2, 3)[:, None]
-        x, y = x0 + u * np.cos(t) - v * np.sin(t), y0 + u * np.sin(t) + v * np.cos(t)
-        prof = np.nanmean(fourier.residual(np.where(mask, np.nan, img), x, y, x0, y0, r, a0), 0)
-        cuts.append((s * f, prof, fourier._fwhm(prof, int(a_px)) * ps))
+profs = fourier.width_cuts(np.where(mask, np.nan, img), x0, y0, r, a0, a_px, ang)
+cuts = [(k, p, fourier._fwhm(p, int(a_px)) * ps) for k, p in zip((-0.5, 0.5, -0.75, 0.75), profs)]
 print("FWHM de cada corte [″]:", ", ".join(f"{k:+.2f}a: {w:.2f}" for k, _, w in cuts))
 
 e.cm.style(e.W2)

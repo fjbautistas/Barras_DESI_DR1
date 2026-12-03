@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from compare_reference import stats
+from tools.compare_reference import stats
 
 COLS = ["a_eps", "W_bar", "W_iso"]
 CASES = [("method: SDSS ours / reference", "sdss", "ref", "tab:blue"),

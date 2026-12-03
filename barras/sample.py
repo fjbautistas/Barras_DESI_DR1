@@ -29,14 +29,10 @@ def match_desi(gz, base, tol_arcsec):
     c_gz = SkyCoord(gz["ra"].to_numpy() * u.deg, gz["dec"].to_numpy() * u.deg)
     c_desi = SkyCoord(base["RA"].to_numpy() * u.deg, base["DEC"].to_numpy() * u.deg)
     idx, sep, _ = c_gz.match_to_catalog_sky(c_desi)
-    sep = sep.arcsec
-    ok = sep < tol_arcsec
-
-    out = base.iloc[idx[ok]].reset_index(drop=True)
-    gz_ok = gz[ok].reset_index(drop=True)
-    out = pd.concat([out, gz_ok.drop(columns=["ra", "dec"])], axis=1)
-    out["sep_arcsec"] = sep[ok]
-
+    ok = sep.arcsec < tol_arcsec
+    out = pd.concat([base.iloc[idx[ok]].reset_index(drop=True),
+                     gz[ok].reset_index(drop=True).drop(columns=["ra", "dec"])], axis=1)
+    out["sep_arcsec"] = sep.arcsec[ok]
     out = out.sort_values("sep_arcsec").drop_duplicates("TARGETID")
     return out.sort_values("TARGETID").reset_index(drop=True)
 
