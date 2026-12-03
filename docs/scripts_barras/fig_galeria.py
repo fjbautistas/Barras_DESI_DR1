@@ -1,44 +1,34 @@
-"""Figura: galería con la barra sobre el eje x. Fila de arriba: 5 de las 291 galaxias de Valeria que no
-se usaron para ajustar el método (al azar, semilla 3); fila de abajo: 5 de las 10 galaxias ciegas de
-DESI DR1 (sin referencia). Morado: barra combinada (largo isofotas, ancho Fourier, forma ilustrativa
-|x/a|^3 + |y/b|^3 = 1); círculo negro a trazos: semilargo de Valeria."""
+"""Figura: galería del catálogo vigente. 8 de las 448 al azar (semilla 3), banda z: la imagen tal como se
+observa, la barra medida (semiejes A_OBS y B_OBS, punteada) y el semilargo de Valeria (círculo a trazos);
+arriba de cada una, A_OBS, B_OBS, el PSF y BAR_BITS."""
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from astropy.io import fits
-from matplotlib.patches import Circle
 
 import _estilo as e
+from barras import isophotes
 
-ref = pd.read_parquet(e.DATA / "reference_all.parquet")[["TARGETID", "a_ref", "b_ref", "in_desi"]]
-new = pd.read_parquet(e.DATA / "bars_reference_desi.parquet").merge(ref, on="TARGETID")
-new = new[~new.in_desi].sample(5, random_state=3)
-blind = pd.read_parquet(e.DATA / "bars_blind10_desi.parquet").sample(5, random_state=3)
-blind["a_ref"] = np.nan
-
-
-def panel(ax, g):
-    ps = 0.262
-    img = fits.getdata(e.cutout_paths(e.CUT, str(g.TARGETID), "desi")["fits"]).astype(float) - g.sky
-    rot, cx, cy = e.on_x(img, g.x0, g.y0, g.pa_bar + 90)
-    ax.imshow(rot, origin="lower", cmap="gray_r", norm=e.asinh_norm(rot))
-    ax.plot(*e.boxy(g.a_eps / ps, g.W_comb / 2 / ps, 0, cx, cy), color=e.COMB, lw=1)
-    if np.isfinite(g.a_ref):
-        ax.add_patch(Circle((cx, cy), g.a_ref / ps, fill=False, color=e.REF, ls="--", lw=0.6))
-        txt = f"$a = {g.a_eps:.1f}''$ (ref ${g.a_ref:.1f}''$)"
-    else:
-        txt = f"$a = {g.a_eps:.1f}''$"
-    e.zoom(ax, cx, cy, 2.0 * np.nanmax([g.a_eps, g.a_ref]) / ps)
-    ax.set_title(txt, fontsize=5.5)
-    print(g.TARGETID, txt)
-
+BAND = "z"
+cat = pd.read_parquet(e.ROOT / "outputs/bars/bars_reference_desi_rz.parquet")
+ref = pd.read_parquet(e.ROOT / "outputs/sample/reference_all.parquet")[["TARGETID", "a_ref"]]
+d = cat[cat.BAND == BAND].merge(ref, on="TARGETID").sample(8, random_state=3)
+ps = e.pixscale("desi")
 
 e.cm.style(e.W2)
-fig, ax = plt.subplots(2, 5, figsize=(e.W2, 0.43 * e.W2), layout="constrained")
-for a_, g in zip(ax[0], new.itertuples()):
-    panel(a_, g)
-for a_, g in zip(ax[1], blind.itertuples()):
-    panel(a_, g)
-ax[0, 0].set_ylabel("Valeria, no usadas", fontsize=6)
-ax[1, 0].set_ylabel("ciegas DESI", fontsize=6)
+fig, axs = plt.subplots(2, 4, figsize=(e.W2, 0.55 * e.W2), layout="constrained")
+t = np.linspace(0, 2 * np.pi, 200)
+for ax, row in zip(axs.flat, d.itertuples()):
+    img = fits.getdata(e.CUT / f"{row.TARGETID}_desi_{BAND}.fits").astype(float)
+    sky, _, _, gal = isophotes.sky_and_mask(img)
+    img = img - sky
+    x0, y0 = isophotes.galaxy_centre(img, gal)
+    ax.imshow(img, origin="lower", cmap="gray_r", norm=e.asinh_norm(img))
+    ax.plot(*e.boxy(row.A_OBS / ps, row.B_OBS / ps, row.PA_BAR + 90, x0, y0, c=4), color="C1", lw=1, ls=":")
+    ax.plot(x0 + row.a_ref / ps * np.cos(t), y0 + row.a_ref / ps * np.sin(t), color="k", lw=0.6, ls="--")
+    e.zoom(ax, x0, y0, 2.2 * max(row.A_OBS, row.a_ref) / ps)
+    ax.set_title(f"$a$ = {row.A_OBS:.1f}$''$, $b$ = {row.B_OBS:.1f}$''$\nPSF {row.PSF:.1f}$''$, bits {row.BAR_BITS}",
+                 fontsize=5.5)
+    print(f"{row.TARGETID}: a = {row.A_OBS:.2f}″ (Valeria {row.a_ref:.2f}″), b = {row.B_OBS:.2f}″, "
+          f"PSF {row.PSF:.2f}″, bits {row.BAR_BITS}")
 e.save(fig, "galeria")

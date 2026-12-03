@@ -47,6 +47,8 @@ BITS = {  # quality bits of a measurement; 0 = clean
     "inclined": 4,    # disc inclination above I_MAX
     "rz": 8,          # |a_r / a_z − 1| > 0.15 (set when both bands are measured)
     "no_peak": 16,    # no ε peak met the criteria: a_bar is the fallback, likely not a bar
+    "off_centre": 32,  # the centre found is > 1 PSF FWHM from the cutout centre (the DESI position): in about
+                       # half of them the fibre is off the nucleus and the bar is measured about the wrong point
 }
 
 
@@ -86,6 +88,7 @@ def measure_image(img, pixscale, z=None, a_min=A_MIN, iso_path=None, reuse_iso=F
     x0, y0 = isophotes.galaxy_centre(img, galaxy)
     yy, xx = np.nonzero(galaxy)
     r_gal = np.hypot(xx - x0, yy - y0).max()
+    d_centre = np.hypot(x0 - (img.shape[1] - 1) / 2, y0 - (img.shape[0] - 1) / 2) * pixscale
 
     if reuse_iso and iso_path and Path(iso_path).exists():
         t = Table.read(iso_path)
@@ -116,7 +119,7 @@ def measure_image(img, pixscale, z=None, a_min=A_MIN, iso_path=None, reuse_iso=F
     inside = b["a_cand"][~(b["a_cand"] > r_phi)]  # candidates not beyond the phase end
     bits = (BITS["cap"] * (a_bar < b["a_eps"]) + BITS["multi"] * (inside.size > 1)
             + BITS["inclined"] * (np.degrees(np.arccos(1 - eps_d)) > I_MAX)
-            + BITS["no_peak"] * no_peak)
+            + BITS["no_peak"] * no_peak + BITS["off_centre"] * (d_centre > psf))  # psf NaN: not flagged
     return {
         "a_bar": a_bar, "a_bar_err": psf / 2.355, "b_bar": b_bar, "b_bar_err": psf / 2.355,
         "pa_bar": to_astro_pa(pa_b), "eps_bar": eps_b, "a_eps": b["a_eps"], "r_phi": r_phi,
@@ -124,7 +127,7 @@ def measure_image(img, pixscale, z=None, a_min=A_MIN, iso_path=None, reuse_iso=F
         "a_bar_dep": deproject(a_bar, dphi, eps_d), "b_bar_dep": deproject(b_bar, 90 - dphi, eps_d),
         "eps_disc": eps_d, "pa_disc": to_astro_pa(pa_d), "dphi": dphi, "a_min": a_min, "psf": psf,
         "bits": int(bits),
-        "x0": x0, "y0": y0, "sky": sky, "sky_std": sky_std, "a_max_iso": a.max(),
+        "x0": x0, "y0": y0, "d_centre": d_centre, "sky": sky, "sky_std": sky_std, "a_max_iso": a.max(),
     }
 
 

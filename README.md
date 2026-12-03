@@ -115,7 +115,7 @@ One row per galaxy and band (14 columns).
 | `PA_BAR` | bar PA [deg, north through east] |
 | `PSF` | seeing FWHM of that image [″]; sizes of the order of it are not resolved |
 | `R50`, `R90` | Petrosian radii of the galaxy [″] |
-| `BAR_BITS` | 0 = clean; sum of: 1 the phase end cut the ε peak, 2 more than one candidate ε peak inside the phase end (look at it), 4 disc inclined > 70°, 8 \|a_r / a_z − 1\| > 0.15, 16 no ε peak met the criteria (fallback length) |
+| `BAR_BITS` | 0 = clean; sum of: 1 the phase end cut the ε peak, 2 more than one candidate ε peak inside the phase end (look at it), 4 disc inclined > 70°, 8 \|a_r / a_z − 1\| > 0.15, 16 no ε peak met the criteria (no bar: A, B and PA are NaN), 32 the centre found is more than 1 PSF FWHM from the DESI position (in about half of them the fibre is off the nucleus and the bar is measured about the wrong point) |
 
 `--all-columns` keeps everything `measure_image` returns (a_eps, r_phi, centre,
 disc, deprojected sizes), to check the method. `tools/steps.py: show_method`

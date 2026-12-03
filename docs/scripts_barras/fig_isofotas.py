@@ -1,6 +1,6 @@
 """Figura: ajuste de isofotas en la galaxia ejemplo. (a) imagen con elipses ajustadas y la de la barra;
 (b) elipticidad, (c) ángulo de posición y (d) brillo superficial en función del semieje mayor, con
-a_ε (máximo de ε), a_up (fin de la barra) y el semilargo de Valeria."""
+a_ε (primer pico de ε) y el semilargo de Valeria."""
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Ellipse
@@ -33,7 +33,6 @@ for k, (y, lab, tag) in enumerate(panels):
     s.plot(g["a"], y, ".", ms=2, color=e.ISO)
     s.axvspan(0, e.A_MIN, color="0.9", lw=0)
     s.axvline(b["a_eps"], color=e.ISO, lw=0.8)
-    s.axvline(b["a_up"], color=e.ISO, lw=0.8, ls=":")
     s.axvline(e.A_REF_EXAMPLE, color=e.REF, lw=0.7, ls="--")
     s.set_xlim(0, 45)
     s.set_ylabel(lab)

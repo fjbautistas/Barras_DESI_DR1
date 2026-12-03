@@ -1,13 +1,15 @@
 """Figura: Fourier en la galaxia ejemplo.
 (a) imagen con dos círculos (r = 8″ sobre la barra, r = 25″ sobre los brazos);
 (b, c) brillo a lo largo de cada círculo y su reconstrucción con m = 0, m = 0 + 2 y m = 0..6;
-(d) A2/A0(r) y (e) fase φ2(r), con el fin de la barra por la fase; (f) imagen solo-barra (m = 2, 4, 6)."""
+(d) A2/A0(r), (e) fase φ2(r) y (f) dispersión acumulada de la fase σφ(r) desde el pico de A2/A0, con su umbral
+de 0.1 rad y el fin de fase r_φ (barras/fourier.py, el código vigente)."""
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle
 from scipy.ndimage import map_coordinates
 
 import _estilo as e
+from barras import fourier as fv
 
 g = e.galaxy(e.EXAMPLE)
 ps, img, x0, y0 = g["ps"], g["img"], g["x0"], g["y0"]
@@ -47,31 +49,32 @@ for k, (R, col, tag) in enumerate([(8, e.ISO, "(b) $r = 8''$, barra"), (25, e.CO
     s.legend(fontsize=5, frameon=False, loc="upper right")
     print(f"r = {R}″: A2/A0 = {np.hypot(c[2], c[8]) / c[0]:.2f}, fase m=2 = {np.degrees(np.arctan2(c[8], c[2])) / 2 % 180:.1f}°")
 
+rv, a2v, sig = fv.phase_scatter(f["r"], f["a0"], f["am"], f["bm"], e.A_MIN / ps)
+r_phi = fv.phase_end(f["r"], f["a0"], f["am"], f["bm"], e.A_MIN / ps) * ps
+i_pk = np.flatnonzero(np.isfinite(sig))[0]
+print(f"pico de A2/A0 en {rv[i_pk] * ps:.2f}″, r_phi = {r_phi:.2f}″, a_eps = {g['b']['a_eps']:.2f}″")
 ra = f["r"] * ps
 s = fig.add_subplot(gs[1, 0])
-s.plot(ra, fb["a2"], color=e.FOU, lw=0.9)
+s.plot(rv * ps, a2v, color=e.FOU, lw=0.9)
+s.axhline(0.2, color="0.5", lw=0.6, ls=":")
 s.set_ylabel("$A_2/A_0$")
-s.set_xlabel(r"$r$ [$^{\prime\prime}$]")
 s.set_title("(d) amplitud de $m = 2$", fontsize=6.5)
 s2 = fig.add_subplot(gs[1, 1])
 s2.plot(ra, fb["phi2"], ".", ms=1.5, color=e.FOU)
-s2.axhspan(fb["phi2_bar"] - 10, fb["phi2_bar"] + 10, color=e.FOU, alpha=0.15, lw=0)
 s2.set_ylabel(r"$\varphi_2$ [$^\circ$]")
-s2.set_xlabel(r"$r$ [$^{\prime\prime}$]")
-s2.set_title(r"(e) fase de $m = 2$ ($\pm 10^\circ$ sombreado)", fontsize=6.5)
-for s_ in (s, s2):
+s2.set_title(r"(e) fase de $m = 2$", fontsize=6.5)
+s3 = fig.add_subplot(gs[1, 2])
+s3.plot(rv * ps, sig, color=e.FOU, lw=0.9)
+s3.axhline(0.1, color="0.5", lw=0.6, ls=":")
+s3.set_ylim(0, 0.5)
+s3.set_ylabel(r"$\sigma_\varphi$ [rad]")
+s3.set_title(r"(f) dispersión de la fase desde el pico", fontsize=6.5)
+for s_ in (s, s2, s3):
     s_.set_xlim(0, 40)
+    s_.set_xlabel(r"$r$ [$^{\prime\prime}$]")
     s_.axvspan(0, e.A_MIN, color="0.9", lw=0)
-    s_.axvline(fb["a_phase"] * ps, color=e.FOU, lw=0.8)
+    s_.axvspan(rv[i_pk] * ps, r_phi, color=e.FOU, alpha=0.12, lw=0)
+    s_.axvline(r_phi, color=e.FOU, lw=0.8)
     s_.axvline(g["b"]["a_eps"], color=e.ISO, lw=0.8)
     s_.axvline(e.A_REF_EXAMPLE, color=e.REF, lw=0.7, ls="--")
-
-bo = e.fourier.bar_only_image(img.shape, x0, y0, f["r"], f["am"], f["bm"], fb["a_phase"])
-bo, cx, cy = e.on_x(bo, x0, y0, fb["phi2_bar"])
-s3 = fig.add_subplot(gs[1, 2])
-lim = np.percentile(np.abs(bo), 99.5)
-s3.imshow(bo, origin="lower", cmap="RdBu_r", vmin=-lim, vmax=lim)
-s3.plot(*e.boxy(fb["a_phase"], f["w"] / 2, 0, cx, cy, c=2), color=e.FOU, lw=1)
-e.zoom(s3, cx, cy, 15 / ps)
-s3.set_title("(f) imagen solo-barra ($m = 2, 4, 6$)", fontsize=6.5)
 e.save(fig, "fourier")

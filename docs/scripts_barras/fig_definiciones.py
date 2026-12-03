@@ -1,5 +1,5 @@
-"""Figura del anexo: definiciones. (a) una isofota: a, b, ε, PA, θ y r(φ); (b) las cantidades de la barra,
-con la barra sobre x: a_bar = a_ε, L, W, b_iso y la isofota de a_up. Esquema, sin datos."""
+"""Figura: definiciones. (a) una isofota: a, b, ε, PA, θ y r(φ); (b) la barra sobre x: semilargo a,
+semiancho b (medido en los cuatro cortes a ±0.5a y ±0.75a), L = 2a, W = 2b. Esquema, sin datos."""
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Arc, Ellipse
@@ -45,17 +45,20 @@ ax.set_title("(a) una isofota", fontsize=6.5)
 for s, eps in zip(np.linspace(0.4, 3.0, 7), np.linspace(0.15, 0.65, 7)):
     bx.add_patch(Ellipse((0, 0), 2 * s, 2 * s * (1 - eps), fill=False, lw=0.4, color="0.6"))
 bx.add_patch(Ellipse((0, 0), 6.0, 6.0 * 0.35, fill=False, lw=1.2, color=e.ISO))
-bx.add_patch(Ellipse((0, 0), 7.4, 7.4 * 0.79, angle=-35, fill=False, lw=1.0, color=e.FOU, ls="--"))
 bx.plot(*e.boxy(3.0, 0.55, 0, 0, 0), color=e.COMB, lw=1.2)
-bx.annotate("", (3.0, -2.2), (0, -2.2), arrowprops=dict(arrowstyle="<->", lw=0.8, color=e.ISO))
-bx.text(1.5, -2.55, r"$a_{\rm bar} = a_\varepsilon$", color=e.ISO, ha="center")
+for xc in (-2.25, -1.5, 1.5, 2.25):  # cortes donde se mide el ancho
+    bx.plot([xc, xc], [-1.4, 1.4], color="k", lw=0.5, ls=":")
+bx.text(2.25, 1.5, r"$0.75\,a$", ha="center", fontsize=6)
+bx.text(1.5, 1.5, r"$0.5\,a$", ha="center", fontsize=6)
+bx.annotate("", (3.0, -2.2), (0, -2.2), arrowprops=dict(arrowstyle="<->", lw=0.8, color=e.COMB))
+bx.text(1.5, -2.55, r"$a$", color=e.COMB, ha="center")
 bx.annotate("", (-3.0, -3.0), (3.0, -3.0), arrowprops=dict(arrowstyle="<->", lw=0.8, color="k"))
-bx.text(0, -3.35, r"$L = 2\,a_{\rm bar}$", ha="center")
-bx.annotate("", (1.6, 0.55), (1.6, -0.55), arrowprops=dict(arrowstyle="<->", lw=0.8, color=e.COMB))
-bx.text(1.72, -0.12, r"$W$", color=e.COMB)
-bx.annotate("", (-0.5, 1.05), (-0.5, 0), arrowprops=dict(arrowstyle="<->", lw=0.6, color=e.ISO))
-bx.text(-1.25, 1.2, r"$b_{\rm iso}$", color=e.ISO)
-bx.text(-3.9, 3.35, r"isofota de $a_{\rm up}$", color=e.FOU)
+bx.text(0, -3.35, r"$L = 2a$", ha="center")
+bx.annotate("", (-0.6, 0.55), (-0.6, 0), arrowprops=dict(arrowstyle="<->", lw=0.8, color=e.COMB))
+bx.text(-0.95, 0.12, r"$b$", color=e.COMB)
+bx.annotate("", (-3.4, 0.55), (-3.4, -0.55), arrowprops=dict(arrowstyle="<->", lw=0.8, color="k"))
+bx.text(-3.9, -0.12, r"$W$")
+bx.text(-3.9, 3.35, r"isofota del pico de $\varepsilon$", color=e.ISO)
 bx.set_xlim(-4, 4), bx.set_ylim(-3.6, 3.7), bx.set_aspect("equal"), bx.axis("off")
 bx.set_title("(b) la barra, girada al eje $x$", fontsize=6.5)
 e.save(fig, "definiciones")
