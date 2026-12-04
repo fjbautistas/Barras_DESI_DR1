@@ -85,7 +85,7 @@ def main():
         args.output = args.output.with_name(f"{args.output.stem}_chunk{args.chunk:03d}.parquet")
 
     tasks = [delayed(_run)(row, band, args) for row in sample.itertuples() for band in args.band]
-    results = list(tqdm(Parallel(n_jobs=args.n_jobs, return_as="generator")(tasks), total=len(tasks),
+    results = list(tqdm(Parallel(n_jobs=args.n_jobs, return_as="generator_unordered")(tasks), total=len(tasks),
                         desc="download" if args.download_only else "measure", unit="gal·band"))
     rows = [r for r in results if isinstance(r, dict)]
     failed = dict(r for r in results if isinstance(r, tuple))
@@ -95,6 +95,8 @@ def main():
         return
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    order = {(t, band): i for i, (t, band) in enumerate((t, band) for t in sample["TARGETID"] for band in args.band)}
+    rows.sort(key=lambda r: order[(r["TARGETID"], r["band"])])  # slow galaxies finish last; output keeps input order
     bars = flag_rz(pd.DataFrame(rows))
     if not args.all_columns:
         bars = bars[list(CATALOG.values())].set_axis(list(CATALOG), axis=1)
