@@ -423,8 +423,19 @@ la barra es el de la isofota del pico.
 
 En la galaxia ejemplo, $\aepsp = 15.4\as$ cae ya en los brazos y la fase corta en $\rphi = 11.8\as$: $\aeps = 11.8\as$
 en $r$ y $12.1\as$ en $z$ (en $z$, $\aepsp = 14.0\as$ y $\rphi = 12.1\as$; figura~\ref{fig:esq_eps}). Es lo que se
-ve a ojo en la imagen. Si no hay pico de
-$\varepsilon$ que cumpla los criterios, no hay barra: $\aeps$ queda vacío (bit 16).
+ve a ojo en la imagen.
+
+\paragraph{Segundo intento.} En galaxias de pocos PSF la barra puede tener su máximo de $\varepsilon$ (y de
+$A_2/A_0$) dentro de $a_{\min}$: la elipticidad arranca alta desde el centro, forma una meseta y luego cae, sin un
+pico más allá de $2\as$. Si no hay ningún pico que cumpla los criterios, se busca de nuevo desde
+$\max(1\as,\ 1\,\mathrm{kpc})$, con los mismos criterios, y todo lo que sigue (fase, $\aeven$, ancho) usa ese
+$a_{\min}$ (bit 256). Las galaxias que ya tenían pico no cambian: en las 448 de referencia ninguna fila se movió. En un
+banco de barras sintéticas de 1--2.5 PSF (preregistrado), el segundo intento bajó las barras perdidas con
+$a_F \le 2\,$PSF del 88 al 57\,\%, no marcó barra en ningún disco sin barra, y en las rescatadas $\aeven$ salió
+$\sim$1.2 veces el largo verdadero y $\aeps$ $\sim$0.5 veces: son largos de barras casi sin resolver, y el 91\,\%
+lleva además el bit 128. En la muestra de 8591 barradas rescató 1086 filas: de 7778 a 8176 galaxias con largo (el
+95\,\%). Si tampoco así aparece un pico, no hay barra: $\aeps$ queda vacío (bit 16). En 12 galaxias sin barra elegidas al azar, las 7 que siguen sin barra
+son discos de elipticidad 0.4--0.65, donde la elipticidad del disco iguala a la de la barra y no hay caída de 0.1.
 
 \paragraph{4b. El largo por modos pares.} Sobre el eje de la barra, a un ángulo $t$, la luz de los modos pares de la
 ecuación~\eqref{eq:fourier} es
@@ -721,6 +732,7 @@ Bit & Significado & $r$ & $z$ & a menos del 20\,\% de Valeria \\
 32 & el centro está a más de 1 FWHM de la posición DESI & 0 & 1 & -- \\
 64 & $\aeven > \max(\rphi, 2\aeps)$: $\aeven$ llegó a un anillo o brazo & 5 & 3 & -- \\
 128 & no resuelta, $\hat x = 1.233\,\aeps/\mathrm{PSF} < 2$: sin error & 2 & 0 & 1 de 2 \\
+256 & pico hallado en el segundo intento, desde $1\as$ & 0 & 0 & -- \\
 \midrule
 0 & limpias & 296 & 319 & 93\,\% \\
 \bottomrule
@@ -735,7 +747,8 @@ cada banda elige una.
 \section{Cómo usarlo}\label{sec:uso}
 \begin{itemize}
 \item \textbf{Un largo:} \code{A\_EPS} o \code{A\_EVEN}, el mismo en toda la muestra. Sin el bit 16 (no hay barra) ni el
-128 (no resuelta); con \code{A\_EVEN}, también sin el 64.
+128 (no resuelta); con \code{A\_EVEN}, también sin el 64. El bit 256 casi siempre va con el 128; si se usan, tratar
+su largo como aproximado (sección~\ref{sec:metodo}, segundo intento).
 \item \textbf{Un valor por galaxia:} tomar \code{BAND == "z"}, la banda que mejor sigue a las estrellas viejas. No
 promediar con $r$ (sección~\ref{sec:no}).
 \item \textbf{Una muestra robusta:} además, \code{BAR\_BITS} sin el bit 8, es decir \code{(BAR\_BITS \& 8) == 0}.
@@ -828,7 +841,10 @@ es común.
 \item \textbf{El seeing también afecta al largo} en barras chicas. El banco lo mide: el sesgo $\mu(x)$ de cada regla
 (sección~\ref{sec:error}) crece hacia $x = 2$, y por debajo la mitad de las barras sintéticas fallan, por eso no se da
 error ahí (bit 128). El banco es solo de la banda $r$.
-\item \textbf{$a_{\min}$ fijo en $2\as$}, pensado para un PSF de $1.3\as$; en el norte el PSF llega a $2.4\as$.
+\item \textbf{$a_{\min}$ fijo en $2\as$}, pensado para un PSF de $1.3\as$; en el norte el PSF llega a $2.4\as$. El
+segundo intento desde $1\as$ recupera barras más chicas, pero con largos aproximados (bit 256).
+\item \textbf{Discos inclinados.} Entre $\sim$50 y $70^\circ$ la elipticidad del disco iguala a la de la barra: no hay
+caída después del pico y la barra no se detecta, aunque el bit 4 (más de $70^\circ$) no se marque.
 \item \textbf{Máscaras.} Las estrellas sobre la galaxia no se enmascaran; la mediana y el recorte a $3\sigma$ de las
 isofotas las atenúan.
 \item \textbf{Sin borde nítido.} El largo es una definición: $\aeps$ es el radio donde las isofotas son más

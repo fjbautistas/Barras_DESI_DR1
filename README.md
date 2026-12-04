@@ -104,6 +104,15 @@ python scripts/merge_bars.py --output outputs/bars/bars.parquet
 Each product gets a `.json` with inputs, parameters and counts (including
 the galaxies that failed and why).
 
+To look at galaxies of a catalogue (band r): colour image, r image with ±A_EPS
+and ±A_EVEN, and the even Fourier modes with r_φ, one PNG each in `show_galaxy/`.
+The catalogue needs TARGETID, RA, DEC, Z and R50_KPC (or R50).
+
+```bash
+python scripts/show_galaxy.py --catalog bars_vale_desi_rz_kpc.csv --targetid 39627694467454179
+python scripts/show_galaxy.py --catalog bars_vale_desi_rz_kpc.csv --random 5 --seed 1
+```
+
 ## Output columns
 
 One row per galaxy and band (16 columns). A_EPS and A_EVEN are two definitions of the bar semi-length
