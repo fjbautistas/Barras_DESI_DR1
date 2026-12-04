@@ -22,7 +22,7 @@ from scipy.ndimage import map_coordinates, rotate
 from barras import bar, fourier, isophotes
 
 CMAP = "gray_r"
-BAND = {"r": "C0", "z": "C1"}  # first two colours of the active style, the same in every figure
+BAND = {"r": "#08306B", "z": "C1"}  # r dark navy (visible on the grey image), z the second colour of the style
 REF = dict(color="k", ls="--", lw=1)  # visual reference, the same in every figure
 ARCSEC = r"$^{\prime\prime}$"  # ″ that also works with usetex
 
@@ -305,7 +305,7 @@ def show_method(res, name, cut_dir, pixscale, a_ref=None, a_wz=None, survey="des
         img_b = fits.getdata(cut_dir / f"{name}_{survey}_{b}.fits").astype(float) - rb["sky"]
         _show(sky, img_b, rb["x0"], rb["y0"], 0.75 * xmax / pixscale)
         sky.plot(*boxy(rb["a_eps"] / pixscale, rb["b_bar"] / pixscale, rb["pa_bar"] + 90, rb["x0"], rb["y0"], c=4),
-                 color=BAND[b], lw=1, ls=":")  # dotted: the image shows where the bar ends
+                 color=BAND[b], lw=1.6, ls=":")  # dotted: the image shows where the bar ends
         if a_ref:  # the visual reference as a circle of radius a_ref
             t = np.linspace(0, 2 * np.pi, 200)
             sky.plot(rb["x0"] + a_ref / pixscale * np.cos(t), rb["y0"] + a_ref / pixscale * np.sin(t), **REF)

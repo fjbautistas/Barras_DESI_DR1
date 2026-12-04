@@ -119,7 +119,7 @@ One row per galaxy and band (16 columns). A_EPS and A_EVEN are two definitions o
 | `PA_BAR` | bar PA [deg, north through east] |
 | `PSF` | seeing FWHM of that image [″]; sizes of the order of it are not resolved |
 | `R50`, `R90` | Petrosian radii of the galaxy [″] |
-| `BAR_BITS` | 0 = clean; sum of: 1 the phase end cut the ε peak, 2 more than one candidate ε peak inside the phase end (look at it), 4 disc inclined > 70°, 8 \|a_r / a_z − 1\| > 0.15, 16 no ε peak met the criteria (no bar: A, B and PA are NaN), 32 the centre found is more than 1 PSF FWHM from the DESI position (in about half of them the fibre is off the nucleus and the bar is measured about the wrong point), 64 A_EVEN > max(r_φ, 2 A_EPS): A_EVEN likely reached a ring, arm or source beyond the bar, 128 unresolved: 1.233 A_EPS / PSF < 2, no error is given |
+| `BAR_BITS` | 0 = clean; sum of: 1 the phase end cut the ε peak, 2 more than one candidate ε peak inside the phase end (look at it), 4 disc inclined > 70°, 8 \|a_r / a_z − 1\| > 0.15, 16 no ε peak met the criteria (no bar: A, B and PA are NaN), 32 the centre found is more than 1 PSF FWHM from the DESI position (in about half of them the fibre is off the nucleus and the bar is measured about the wrong point), 64 A_EVEN > max(r_φ, 2 A_EPS): A_EVEN likely reached a ring, arm or source beyond the bar, 128 unresolved: 1.233 A_EPS / PSF < 2, no error is given, 256 no ε peak beyond 2″, found in a second search from 1″ (small bars; in injected bars of 1.5–2.5 PSF, A_EVEN is ~1.2× and A_EPS ~0.5× the true length) |
 
 **Errors** (`barras/errors.py`). Neither method gives an error by itself (re-measuring with new sky noise
 moves a_even by ~0.1 % and a_eps by ~1.5 %), so the error is calibrated once and read per galaxy:

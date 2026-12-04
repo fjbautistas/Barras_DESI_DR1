@@ -5,7 +5,8 @@ Bar of one galaxy, from an image centred on it and sky-dominated at its edges:
     measure_image(img, pixscale=0.262, z=0.04)   # the same, from an array
     measure_galaxy(row, "outputs/cutouts")       # downloads the Legacy cutout first
 
-Sky and masks → isophotes → a_eps_peak, first ε peak beyond max(A_MIN, R_MIN_KPC) (bar.py) →
+Sky and masks → isophotes → a_eps_peak, first ε peak beyond max(A_MIN, R_MIN_KPC) (bar.py), or, if
+there is none, beyond max(A_MIN_RETRY, R_MIN_KPC) (bit 256) →
 r_phi, end of the constant m = 2 phase (fourier.py) → a_eps = min(a_eps_peak, r_phi) → a_even,
 half maximum of the even excess along the bar → width on the image minus A0 → disc and
 deprojection → Petrosian radii (size.py).
@@ -33,6 +34,7 @@ from astropy.wcs import WCS
 from barras import bar, cutout, errors, fourier, isophotes, size
 
 A_MIN = 2.0  # arcsec: ~1.5 PSF FWHM in DR10 r; provisional
+A_MIN_RETRY = 1.0  # arcsec: second search when nothing is found beyond A_MIN (bars of a few PSF)
 R_MIN_KPC = 1.0  # kpc: beyond nuclear rings and bars of nearby galaxies (S4G test)
 I_MAX = 70.0  # deg: disc inclination above which the deprojection is not reliable
 BITS = {
@@ -44,6 +46,7 @@ BITS = {
     "off_centre": 32,   # centre > 1 PSF FWHM from the cutout centre (DESI position): often the fibre is off the nucleus
     "even_far": 64,     # a_even > max(r_phi, 2 a_eps): likely a ring, arm or source beyond the bar
     "unresolved": 128,  # x̂ = 1.233 a_eps / PSF < 2 (errors.py): too small for the seeing, no error
+    "retry": 256,       # no ε peak beyond a_min; found in the second search, beyond A_MIN_RETRY
 }
 
 
@@ -105,8 +108,15 @@ def measure_image(img, pixscale, z=None, a_min=A_MIN, iso_path=None, reuse_iso=F
         if iso_path:
             t.write(iso_path, overwrite=True)
     a, eps, pa = bar.profiles(t, pixscale)
-    a_min = np.fmax(a_min, R_MIN_KPC / bar.kpc_per_arcsec(z)) if z is not None else a_min
+    floor = R_MIN_KPC / bar.kpc_per_arcsec(z) if z is not None else 0.0
+    a_min = np.fmax(a_min, floor)
     b = bar.bar_from_profile(a, eps, pa, a_min)
+    retry = b["a_cand"].size == 0 and np.fmax(A_MIN_RETRY, floor) < a_min
+    if retry:  # the bar of a small galaxy can peak inside a_min: search again from A_MIN_RETRY
+        b2 = bar.bar_from_profile(a, eps, pa, np.fmax(A_MIN_RETRY, floor))
+        retry = b2["a_cand"].size > 0
+        if retry:
+            a_min, b = np.fmax(A_MIN_RETRY, floor), b2
 
     r, a0, am, bm = fourier.polar_modes(img, mask, x0, y0, rmax=r_gal)
     r_phi = fourier.phase_end(r, a0, am, bm, a_min / pixscale) * pixscale
@@ -132,7 +142,7 @@ def measure_image(img, pixscale, z=None, a_min=A_MIN, iso_path=None, reuse_iso=F
             + BITS["inclined"] * (np.degrees(np.arccos(1 - eps_d)) > I_MAX)
             + BITS["no_peak"] * no_peak + BITS["off_centre"] * (d_centre > psf)
             + BITS["even_far"] * (a_even > np.fmax(r_phi, 2 * a_eps))
-            + BITS["unresolved"] * (errors.x_hat(a_eps, psf) < errors.X_MIN))
+            + BITS["unresolved"] * (errors.x_hat(a_eps, psf) < errors.X_MIN) + BITS["retry"] * retry)
     return {
         "a_eps": a_eps, "a_eps_err": float(a_eps * np.log(10) * errors.log_error("a_eps", a_eps, psf)),
         "a_even": a_even, "a_even_err": float(a_even * np.log(10) * errors.log_error("a_even", a_eps, psf)),

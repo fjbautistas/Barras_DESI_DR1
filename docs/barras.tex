@@ -388,8 +388,9 @@ Se usa para & el largo y el ángulo & el tope del largo y el ancho \\
 
 \section{Los pasos}\label{sec:metodo}
 
-El método corre igual en cada banda pedida ($r$, $z$ o las dos). La figura~\ref{fig:vertical} lo muestra entero para
-dos galaxias.
+El método corre igual en cada banda pedida ($r$, $z$ o las dos). Las figuras~\ref{fig:esq_eps} y~\ref{fig:esq_even}
+muestran, paso a paso, de dónde sale cada largo; las figuras~\ref{fig:imagenes}--\ref{fig:bandas} muestran el resultado
+en la galaxia ejemplo.
 
 \paragraph{1. Recorte y PSF.} Con RA y DEC se baja de Legacy el FITS de la banda, centrado en la galaxia, y el FWHM del
 PSF en esa posición (sección~\ref{sec:imagen}). Con $z$ se pasa a kpc; sin $z$, todo queda en segundos de arco.
@@ -421,7 +422,8 @@ un anillo o una barra nuclear resueltos en galaxias cercanas (en 30 barras de S$
 la barra es el de la isofota del pico.
 
 En la galaxia ejemplo, $\aepsp = 15.4\as$ cae ya en los brazos y la fase corta en $\rphi = 11.8\as$: $\aeps = 11.8\as$
-en $r$ y $12.1\as$ en $z$ (figura~\ref{fig:vertical}, izquierda). Es lo que se ve a ojo en la imagen. Si no hay pico de
+en $r$ y $12.1\as$ en $z$ (en $z$, $\aepsp = 14.0\as$ y $\rphi = 12.1\as$; figura~\ref{fig:esq_eps}). Es lo que se
+ve a ojo en la imagen. Si no hay pico de
 $\varepsilon$ que cumpla los criterios, no hay barra: $\aeps$ queda vacío (bit 16).
 
 \paragraph{4b. El largo por modos pares.} Sobre el eje de la barra, a un ángulo $t$, la luz de los modos pares de la
@@ -429,13 +431,16 @@ ecuación~\eqref{eq:fourier} es
 \begin{equation}\label{eq:even}
 L(r) = \sum_{m = 2, 4, 6}\big[a_m(r)\cos mt + b_m(r)\sin mt\big],
 \end{equation}
-la imagen menos su luz redonda $I - A_0$ reconstruida solo con los modos que tienen la simetría de una barra, suavizada
+el exceso de luz sobre el anillo promedio, reconstruido solo con los modos que tienen la simetría de una barra
+(figura~\ref{fig:imagenes}c), suavizada
 con un filtro de Savitzky--Golay (7 radios, orden 2). $\aeven$ es el primer radio, después del máximo de $L$ más allá
 de $a_{\min}$, donde $L$ cae a la mitad de ese máximo. El eje se toma de dos maneras: la fase $\varphi_2$ en el primer
 máximo de $A_2/A_0 \ge 0.2$, y el PA de la isofota de $\aeps$; $\aeven$ es el menor de los dos, porque un eje mal
 puesto alarga el perfil hacia los brazos. Se busca hasta $4\max(\aepsp, \rphi)$. Sin pico de $\varepsilon$ queda vacío.
 Si $\aeven > \max(\rphi, 2\aeps)$ probablemente llegó a un anillo o a un brazo (bit 64). En la galaxia ejemplo,
-$\aeven = 13.4\as$ en $r$ y $13.1\as$ en $z$.
+$\aeven = 13.4\as$ en $r$ y $13.1\as$ en $z$ (figura~\ref{fig:esq_even}). Por construcción, $\aeven$ queda cerca de
+donde $L$ cae más rápido, su punto de inflexión, pero no se define así: en las 440 galaxias de referencia con $\aeven$
+en $z$ la inflexión cae en $0.96\,\aeven$ (mediana; 68\,\% entre 0.85 y 1.05).
 
 \paragraph{5. El ancho.}\label{sec:metodo_ancho} Se resta a la imagen su luz redonda, $I - A_0(r)$, y se mide el FWHM
 en cuatro cortes perpendiculares a la barra, a $\pm 0.5\,a$ y $\pm 0.75\,a$ (figura~\ref{fig:ancho}). Cada corte
@@ -486,19 +491,65 @@ la luz, medidos en círculos como en SDSS. Sirven para normalizar el largo de la
 
 \paragraph{8. Las banderas} (sección~\ref{sec:bits}).
 
-\begin{figure}[p]
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.48\textwidth]{figures_barras/metodo_vertical_0.png}\hfill
-\includegraphics[width=0.48\textwidth]{figures_barras/metodo_vertical_1.png}
-\caption{El método en una columna (\code{show\_method}), para la galaxia ejemplo (izquierda) y una al azar de las 448
-(derecha). De arriba abajo, todo frente a la distancia al centro a lo largo de la barra: la imagen con la barra sobre
-$x$; la elipticidad con su pico ($\triangledown$); $A_2/A_0$; y la dispersión de la fase con su fin ($\circ$). Las
-verticales son la barra medida en cada banda ($r$ y $z$); la franja va del pico de $A_2/A_0$ al fin de fase; las
-horizontales punteadas son los umbrales 0.25, 0.2 y 0.1\,rad. Abajo, la imagen de cada banda tal como se observa, con
-la barra medida punteada y, encima, $a$ y $b$ con su error en la última cifra ($8.1(6)'' = 8.1 \pm 0.6''$), en kpc, y
-el PSF. Negra a trazos: la referencia visual (Valeria). En la galaxia ejemplo la fase corta el pico de $\varepsilon$
-en las dos bandas.}
-\label{fig:vertical}
+\includegraphics[width=\textwidth]{figures_barras/esquema_a_eps.pdf}
+\caption{De dónde sale $\aeps$, en la galaxia ejemplo (banda $z$, barra sobre $x$). (1) Elipses ajustadas a las
+isofotas; la gruesa es la del pico de elipticidad. (2) La elipticidad crece mientras las elipses recorren la barra; su
+pico ($\triangledown$, $14.0\as$) sería el largo si solo se usaran isofotas. (3) En cada anillo, la dirección de los
+dos lóbulos de $m = 2$ ($\varphi_2$): hasta $\rphi$ (azul) siguen el eje de la barra; después (verde) se curvan con los
+brazos. (4) Esa dirección respecto de la del primer máximo de $A_2/A_0$, con los mismos anillos, y su dispersión
+acumulada $\sigma_{\varphi_2}$ (eje derecho); donde cruza 0.1\,rad ($\bullet$) termina la fase constante,
+$\rphi = 12.1\as$. (5) $\aeps = \min(\aepsp, \rphi)$ (azul); a trazos, lo que daría el pico solo.}
+\label{fig:esq_eps}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures_barras/esquema_a_even.pdf}
+\caption{De dónde sale $\aeven$, en la galaxia ejemplo (banda $z$). (1) Anillos alrededor del centro; el grueso es el
+del panel 2. (2) El brillo de ese anillo frente al ángulo desde el eje de la barra, en unidades de su promedio $A_0$
+(gris), y su ajuste con los modos pares (azul): dos máximos, en $0^\circ$ y $180^\circ$, los extremos de la barra.
+(3) De cada anillo se lee un solo valor, el del ajuste sobre el eje $t$. (4) Esos valores en orden de radio son $L(r)$
+(ecuación~\ref{eq:even}): sube hasta los lóbulos y se apaga donde termina la barra; $\aeven$ es donde cae a la mitad
+de su máximo. (5) $\aeven = 13.1\as$ sobre la imagen.}
+\label{fig:esq_even}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{figures_barras/metodo_imagenes.pdf}
+\caption{El resultado en la galaxia ejemplo. (a) Imagen en color, con el eje de la barra y su PA. (b) Banda $r$ con la
+barra sobre $x$ y algunas isofotas: alargadas a lo largo de la barra y girando hacia el disco afuera. (c) Modos pares
+($m = 2, 4, 6$) relativos al anillo promedio, $\Delta I_{\rm even}/A_0$, en $z$: rojo es más brillante que el promedio
+del anillo y azul más débil (no es color de la población estelar; es una sola banda). La barra son los dos lóbulos
+rojos sobre $x$: dentro de $\rphi$ (círculo punteado) conservan la orientación; afuera se curvan con los brazos. A
+trazos, $\pm\aeven$. Se dibuja solo donde $A_0$ supera 3 veces el ruido del cielo. (d) Banda $z$ con los dos largos,
+$\aeps$ (azul) y $\aeven$ (naranja, a trazos), con su error. Barra de escala: $5\as$.}
+\label{fig:imagenes}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{figures_barras/metodo_perfiles.pdf}
+\caption{Los perfiles de la galaxia ejemplo (banda $z$) frente a la distancia al centro a lo largo de la barra. Azul es
+todo lo que lleva a $\aeps$; naranja, lo que lleva a $\aeven$; la vertical gris a trazos es el otro largo, como
+referencia, y la punteada gris $r_{\rm pico}$, el primer máximo de $A_2/A_0$. (a) $A_2/A_0$: dónde la barra es más
+fuerte; después sigue alto por los brazos, así que no dice dónde termina. (b) Dirección de los lóbulos respecto de la de
+$r_{\rm pico}$: plana mientras la barra es rígida, cae cuando entran los brazos; en el eje derecho su dispersión
+$\sigma_{\varphi_2}$, que fija $\rphi$ en 0.1\,rad. (c) Elipticidad, con su pico ($\triangledown$); $\aeps$ es el menor
+entre el pico y $\rphi$. (d) $L/L_{\max}$; $\aeven$ es donde cae a la mitad. Las franjas son $\pm\sigma$. Horizontales
+punteadas: 0.2 en (a), el mínimo de $A_2/A_0$ para buscar el eje; 0.1\,rad en (b); 0.25 en (c), la elipticidad mínima
+del pico; 0.5 en (d), la media altura.}
+\label{fig:perfiles}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{figures_barras/metodo_bandas.pdf}
+\caption{Los dos largos en cada banda de la galaxia ejemplo, cada uno sobre su propia imagen: (a) $z$, (b) $r$. Azul,
+$\aeps$; naranja a trazos, $\aeven$. En esta galaxia las dos bandas coinciden dentro del error.}
+\label{fig:bandas}
 \end{figure}
 
 \begin{figure}[t]
@@ -706,7 +757,7 @@ python scripts/measure_bars.py --sample entrada.parquet \
 \end{verbatim}
 El ajuste de isofotas es el 99\,\% del tiempo: entre 6 y 26\,s por galaxia y banda en un núcleo. Las 448 en las dos
 bandas tardan 31\,min con 8 núcleos. Las isofotas quedan guardadas, y volver a medir con \code{--reuse-iso} toma
-segundos. Para ver una galaxia como en la figura~\ref{fig:vertical}, \code{tools/steps.show\_method} (vertical, o
+segundos. Para ver una galaxia paso a paso, \code{tools/steps.show\_method} (vertical, o
 \code{horizontal=True}).
 
 
