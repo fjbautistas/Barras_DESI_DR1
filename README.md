@@ -33,10 +33,12 @@ Barras_DESI_DR1/
    and disc) keeps the bar; the semi-width `b_bar` is half its FWHM across the
    bar, mean of four cuts at ±0.5 and ±0.75 of the length.
 6. **Disc and deprojection**: disc ε and PA from the isophotes beyond
-   1.5 `a_eps` with 23.5 < μ_r < 25; sizes are given projected and on the
+   1.5 `a_eps_peak` with 23.5 < μ_r < 25; sizes are given projected and on the
    disc plane.
 7. **Galaxy size**: Petrosian R50 and R90 on circles, as SDSS.
-8. **Errors**: the PSF σ, FWHM / 2.355, for the length and the width.
+8. **Errors**: for the two lengths, calibrated once on synthetic bars and on
+   the r − z repeatability, read per galaxy from a_eps / PSF (see *Errors*
+   below); for the width, the PSF σ, FWHM / 2.355.
 
 All sizes are **observed**: projected on the sky and with the seeing in. The
 width is not corrected for the PSF (the quadrature subtraction fails for bar
@@ -47,8 +49,8 @@ Validation against the 448 bars of Alonso et al. (2024), band r: `a_eps` /
 reference = 1.00 ± 0.10, 89 % within 20 %, the same for the 157 galaxies used
 while building the method (90 %) and the 291 never looked at (88 %)
 (`outputs/gallery/reference_1to1.png`). The phase cap acts in 64 of them.
-The error σ = PSF / 2.355 covers the r − z difference of the length in 90 %
-of the galaxies (96 % at 2σ). The reference widths include the bulge; ours
+The error of `A_EPS` covers the r − z difference within 1σ in 82 % of the
+galaxies (92 % at 2σ). The reference widths include the bulge; ours
 do not. The deprojection agrees
 with S⁴G orientations (factor ratio 0.98, 93 % within 20 %). The z band gives
 the same agreement with the reference (89 %) and the same deprojection
@@ -175,6 +177,4 @@ draws the method for one galaxy (`docs/barras.pdf`, figure "El método en una co
 
 - Resolution limit: most bars of the full sample are 2–5″, close to the
   seeing; 2″ is still provisional (1 kpc only fixes nearby galaxies).
-- The error of the length (range of radii where ε is consistent with the
-  peak, `docs/barras.pdf`) is tested but not in `barras/` yet.
 - Stars on top of the galaxy and artefacts are not masked (GLIDErS?).

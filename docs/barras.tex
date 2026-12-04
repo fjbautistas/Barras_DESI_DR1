@@ -16,13 +16,15 @@
 
 \newcommand{\as}{\ensuremath{^{\prime\prime}}}
 \newcommand{\aeps}{a_\varepsilon}
+\newcommand{\aepsp}{a_{\varepsilon,\rm pico}}
+\newcommand{\aeven}{a_{\rm even}}
 \newcommand{\rphi}{r_\varphi}
 \newcommand{\code}[1]{\texttt{#1}}
 
 \title{Medir barras en DESI Legacy\\[2pt]
 \large Teoría, método y catálogo}
 \author{Frank Bautista}
-\date{2 de diciembre de 2026}
+\date{3 de diciembre de 2026}
 
 \begin{document}
 \maketitle
@@ -31,14 +33,17 @@
 Este documento explica cómo se mide el largo, el ancho y la orientación de una barra en las imágenes $r$ y $z$ de
 DESI Legacy, sin aprendizaje automático y sin marcar nada a mano. La primera parte presenta las herramientas: la
 imagen y su PSF, el ajuste de isofotas y la descomposición de Fourier, y qué dice cada una de una barra. La segunda
-explica cómo se combinan: el largo es el primer pico de la elipticidad de las isofotas, con un tope donde la fase del
-modo $m = 2$ deja de ser constante. Es el criterio más usado en la literatura y una cota inferior del extremo de
-la barra: marca la zona más alargada, no la punta. Ningún criterio único sirve para todas las galaxias, porque cuál
+explica cómo se combinan en dos largos. El primero, $\aeps$, es el primer pico de la elipticidad de las isofotas, con
+un tope donde la fase del modo $m = 2$ deja de ser constante: el criterio más usado en la literatura y una cota
+inferior del extremo de la barra, porque marca la zona más alargada y no la punta. El segundo, $\aeven$, es el radio
+donde el exceso de luz de los modos pares ($m = 2, 4, 6$) cae a la mitad sobre el eje de la barra. Quien use el
+catálogo elige uno. Ningún criterio único sirve para todas las galaxias, porque cuál
 acierta depende de lo que hay después de la barra (sección~\ref{sec:donde}). El ancho es el ancho a media altura de la imagen menos su luz redonda, en cuatro
-cortes a través de la barra; el error de ambos es la $\sigma$ del PSF de cada imagen. La tercera describe el catálogo,
-una fila por galaxia y banda con 14 columnas, y cómo usarlo. La última compara con las 448 barras medidas a ojo por
-Valeria: el largo coincide a menos del 20\,\% en el 88.6\,\% ($r$) y el 89.1\,\% ($z$) de las galaxias, y en el
-93\,\% de las que no tienen banderas.
+cortes a través de la barra. El error de cada largo se calibra una vez, con barras sintéticas inyectadas en imágenes
+DESI y con la diferencia entre $r$ y $z$, y se lee para cada galaxia según su tamaño en unidades del PSF: 3--8\,\%.
+La tercera describe el catálogo, una fila por galaxia y banda con 16 columnas, y cómo usarlo. La última compara con
+las 448 barras medidas a ojo por Valeria: $\aeps$ coincide a menos del 20\,\% en el 88\,\% de las galaxias en las dos
+bandas, y en el 93\,\% de las que no tienen banderas.
 \end{abstract}
 
 \tableofcontents
@@ -66,8 +71,13 @@ Una barra se describe con cuatro números (figura~\ref{fig:definiciones}b):
 puntas. Por eso existen varios criterios fotométricos y cada uno marca un punto distinto de esa caída; ninguno es ``el
 verdadero''. Lo que importa es usar un criterio publicado, objetivo y aplicado igual a toda la muestra.
 
-\paragraph{Qué largo da este método: una cota inferior.} El largo de este documento es el radio del máximo de
-elipticidad de las isofotas (sección~\ref{sec:metodo}). Es el criterio más usado: Gong et al. (2026), con
+\paragraph{Dos largos.} El método da dos semilargos de la misma barra, con reglas distintas (sección~\ref{sec:metodo}):
+$\aeps$, \emph{largo por elipticidad}, y $\aeven$, \emph{largo por modos pares}. Los dos son semiejes; el largo total
+es $2a$ en cualquiera de los dos casos. $\aeven$ sale en mediana un 5--8\,\% más largo que $\aeps$, con una dispersión
+de 0.05\,dex entre galaxias: es una diferencia de definición, no de medida. Quien use el catálogo elige uno y lo usa en
+toda la muestra (por ejemplo, el mismo para pares y para control).
+
+\paragraph{$\aeps$: una cota inferior.} $\aeps$ es el radio del máximo de elipticidad de las isofotas. Es el criterio más usado: Gong et al. (2026), con
 \code{photutils} y los mismos umbrales que aquí ($\varepsilon_{\max} > 0.25$, caída de 0.1, PA dentro de $10^\circ$),
 lo miden también para comparar con los estudios observacionales, que suelen adoptarlo. Marca dónde la barra es más alargada,
 no dónde termina, así que \emph{subestima} el largo. Aguerri et al. (2009, sec.~4.2) lo midieron en galaxias
@@ -268,7 +278,7 @@ condiciones (Marinova \& Jogee 2007):
 \item que después $\varepsilon$ caiga al menos 0.1: la barra termina.
 \end{itemize}
 Se toma el \emph{primer} pico que cumple las dos, no el máximo global, porque un disco inclinado o los brazos externos
-pueden ser más alargados que la barra. En la galaxia ejemplo ese pico está en $\aeps = 15.4\as$.
+pueden ser más alargados que la barra. En la galaxia ejemplo ese pico está en $\aepsp = 15.4\as$.
 
 Las isofotas tienen un defecto para el \emph{ancho}: el semieje menor de la elipse del pico está sobre el corte que
 pasa por el centro, donde la isofota envuelve la barra, el bulbo y el disco, que son más redondos. Ese ancho incluye el
@@ -279,7 +289,7 @@ bulbo (Gadotti 2008). Por eso el ancho se mide de otra forma (sección~\ref{sec:
 \includegraphics[width=\textwidth]{figures_barras/isofotas.pdf}
 \caption{Isofotas de la galaxia ejemplo (banda $r$). (a) Una de cada cinco elipses ajustadas (gris) y la del pico de
 $\varepsilon$ (azul). (b) Elipticidad, (c) ángulo de posición en el sistema de la imagen y (d) brillo superficial
-frente al semieje mayor. Azul: el pico de $\varepsilon$, $\aeps$; negra a trazos: el semilargo de Valeria. Gris: $a <
+frente al semieje mayor. Azul: el pico de $\varepsilon$, $\aepsp$; negra a trazos: el semilargo de Valeria. Gris: $a <
 2\as$, donde no se busca la barra. El salto del PA cerca de $33\as$ es un giro pequeño: $0^\circ$ y $180^\circ$ son la
 misma orientación.}
 \label{fig:isofotas}
@@ -393,11 +403,11 @@ por el núcleo.
 \paragraph{3. Isofotas.} Del núcleo hacia afuera, cada una con un semieje 5\,\% mayor que la anterior ($a_{k+1} = 1.05\,a_k$) y el centro fijo, hasta el borde de la galaxia
 (sección~\ref{sec:jedr}).
 
-\paragraph{4. El largo.} Se combinan los dos criterios de la teoría:
+\paragraph{4. El largo por elipticidad.} Se combinan los dos criterios de la teoría:
 \begin{equation}\label{eq:largo}
-a = \min\big(\aeps,\ \rphi\big),
+\aeps = \min\big(\aepsp,\ \rphi\big),
 \end{equation}
-con $\aeps$ el primer pico de $\varepsilon$ que cumple $\varepsilon \ge 0.25$ y una caída posterior de 0.1
+con $\aepsp$ el primer pico de $\varepsilon$ que cumple $\varepsilon \ge 0.25$ y una caída posterior de 0.1
 (sección~\ref{sec:firma}) y $\rphi$ el fin de la fase constante (sección~\ref{sec:fase}). Por qué el mínimo: el pico de
 $\varepsilon$ coincide con la barra en la mayoría de las galaxias, pero a veces cae en el arranque de los brazos, que
 siguen alargados y casi con el mismo ángulo. La fase, que mide dónde termina la estructura rígida, corta antes en esos
@@ -410,8 +420,22 @@ $2\as$ es $\sim$1.5 veces el PSF, por debajo no se distingue una barra del núcl
 un anillo o una barra nuclear resueltos en galaxias cercanas (en 30 barras de S$^4$G duplicó los aciertos). El PA de
 la barra es el de la isofota del pico.
 
-En la galaxia ejemplo, $\aeps = 15.4\as$ cae ya en los brazos y la fase corta en $\rphi = 11.8\as$: $a = 11.8\as$ en
-$r$ y $12.1\as$ en $z$ (figura~\ref{fig:vertical}, izquierda). Es lo que se ve a ojo en la imagen.
+En la galaxia ejemplo, $\aepsp = 15.4\as$ cae ya en los brazos y la fase corta en $\rphi = 11.8\as$: $\aeps = 11.8\as$
+en $r$ y $12.1\as$ en $z$ (figura~\ref{fig:vertical}, izquierda). Es lo que se ve a ojo en la imagen. Si no hay pico de
+$\varepsilon$ que cumpla los criterios, no hay barra: $\aeps$ queda vacío (bit 16).
+
+\paragraph{4b. El largo por modos pares.} Sobre el eje de la barra, a un ángulo $t$, la luz de los modos pares de la
+ecuación~\eqref{eq:fourier} es
+\begin{equation}\label{eq:even}
+L(r) = \sum_{m = 2, 4, 6}\big[a_m(r)\cos mt + b_m(r)\sin mt\big],
+\end{equation}
+la imagen menos su luz redonda $I - A_0$ reconstruida solo con los modos que tienen la simetría de una barra, suavizada
+con un filtro de Savitzky--Golay (7 radios, orden 2). $\aeven$ es el primer radio, después del máximo de $L$ más allá
+de $a_{\min}$, donde $L$ cae a la mitad de ese máximo. El eje se toma de dos maneras: la fase $\varphi_2$ en el primer
+máximo de $A_2/A_0 \ge 0.2$, y el PA de la isofota de $\aeps$; $\aeven$ es el menor de los dos, porque un eje mal
+puesto alarga el perfil hacia los brazos. Se busca hasta $4\max(\aepsp, \rphi)$. Sin pico de $\varepsilon$ queda vacío.
+Si $\aeven > \max(\rphi, 2\aeps)$ probablemente llegó a un anillo o a un brazo (bit 64). En la galaxia ejemplo,
+$\aeven = 13.4\as$ en $r$ y $13.1\as$ en $z$.
 
 \paragraph{5. El ancho.}\label{sec:metodo_ancho} Se resta a la imagen su luz redonda, $I - A_0(r)$, y se mide el FWHM
 en cuatro cortes perpendiculares a la barra, a $\pm 0.5\,a$ y $\pm 0.75\,a$ (figura~\ref{fig:ancho}). Cada corte
@@ -420,14 +444,42 @@ interpolan entre píxeles. El ancho es el promedio de los cuatro, $W$, y el semi
 centro porque allí domina el bulbo, ni en la punta porque allí la barra se mezcla con los brazos. En la galaxia
 ejemplo los cuatro cortes miden 5.5, 6.1, 4.2 y $4.4\as$: $W = 5.0\as$, $b = 2.5\as$, unas 3.7 veces el PSF.
 
-\paragraph{6. El error.}\label{sec:error} El error de $a$ y de $b$ es la $\sigma$ del PSF de esa imagen,
+\paragraph{6. El error.}\label{sec:error} Ninguna de las dos reglas trae un error propio: volver a medir la misma
+imagen con otro ruido de cielo mueve $\aeven$ un 0.1\,\% y $\aeps$ un 1.5\,\%, mucho menos de lo que la mueven en la
+práctica el seeing, la banda y la estructura de la galaxia. Por eso el error se \emph{calibra} una vez, fuera de la
+galaxia, y se \emph{lee} para cada una (figura~\ref{fig:errores}; \code{barras/errors.py}).
+
+\emph{Calibración.} (i) Repetibilidad: la misma barra medida en las imágenes $r$ y $z$ de las 448 galaxias de
+referencia (sin bit 64 y con $\aeps/\mathrm{PSF} \ge 2.5$). Con $\Delta = \log_{10}(a_r/a_z)$,
+$\sigma_{\rm rep} = p_{68}(|\Delta - \mathrm{med}\,\Delta|)/\sqrt2$, por banda: 0.015\,dex para $\aeps$ y 0.010\,dex
+para $\aeven$. (ii) Banco: barras de Ferrers sintéticas inyectadas en recortes DESI $r$ reales, con brazos, anillos y
+PSF variados. Su largo verdadero $R_{\rm true}$ es la misma regla de $\aeven$ aplicada a la barra sola, sin PSF ni
+ruido. En bines de $x = R_{\rm true}/\mathrm{PSF}$ (2, 2.5, 3, 4, 5, 8), $\sigma_{\rm banco}$ es $1.4826$ veces la
+MAD de $\log_{10}(\text{medida}/R_{\rm true})$ y el sesgo $\mu$ su mediana. La mitad del banco calibra y la otra mitad
+valida: $|y - \mu| \le \sigma$ en el 70\,\% ($\aeven$) y el 71\,\% ($\aeps$) de las barras, dentro del rango
+60--76\,\% fijado antes.
+
+\emph{Uso.} En una galaxia real $R_{\rm true}$ no se conoce ni se usa. Su posición en el eje $x$ se estima con
+$\hat x = 1.233\,\aeps/\mathrm{PSF}$ (1.233 es la mediana de $R_{\rm true}/\aeps$ en el banco; se usa $\aeps$ porque,
+a diferencia de $\aeven$, nunca salta a un anillo), y
 \begin{equation}\label{eq:error}
-\sigma_a = \sigma_b = \frac{\mathrm{FWHM}_{\rm PSF}}{2.355},
+\sigma_{\log} = \sqrt{\sigma_{\rm rep}^2 + \sigma_{\rm banco}^2(\hat x)}\ \ [\mathrm{dex}], \qquad
+\sigma_a = a\,\ln 10\;\sigma_{\log}.
 \end{equation}
-la escala en que el seeing borronea un borde (sección~\ref{sec:psf}). Cambia de galaxia en galaxia, no necesita
-simular nada y escala a millones de galaxias. Es mayor que el paso entre isofotas (5\,\%, unos $0.3\as$ en una barra de
-$6\as$) y que el error por el ruido de la imagen ($\sim$1.5\,\% del largo, medido sumando ruido 20 veces a 100
-galaxias). Su prueba está en la sección~\ref{sec:validacion}.
+Para $\hat x > 8$ se usa el último bin; para $\hat x < 2$ la barra no está resuelta y no se da error (bit 128). El error
+típico es 5--8\,\% para $\aeps$ y 3--4\,\% para $\aeven$; en la galaxia ejemplo, $11.8 \pm 0.7\as$ y
+$13.4 \pm 0.4\as$.
+
+\emph{Lo que no está en el error.} El sesgo $\mu$ de cada regla ($\aeps$ queda 0.05--0.13\,dex por debajo de
+$R_{\rm true}$; $\aeven$, hasta 0.03\,dex por encima) se da aparte y no se resta. La diferencia entre las dos
+definiciones (0.05\,dex) es una sistemática de la elección del método, como la dispersión entre métodos de Cuomo et
+al. (2019). \emph{Supuestos:} el banco es solo de la banda $r$ y la tabla se aplica también a $z$; para $\aeps$ la
+referencia es el $R_{\rm true}$ de la otra regla, así que su $\sigma$ incluye la diferencia entre definiciones y es una
+cota superior; el banco llega hasta $x \approx 5.3$, y las barras más grandes (un tercio de las reales) usan el último
+bin.
+
+El error del ancho es la $\sigma$ del PSF, $\sigma_b = \mathrm{FWHM}_{\rm PSF}/2.355$, la escala en que el seeing
+borronea un borde (sección~\ref{sec:psf}).
 
 \paragraph{7. El tamaño de la galaxia.} Los radios Petrosianos $R_{50}$ y $R_{90}$, que encierran el 50 y el 90\,\% de
 la luz, medidos en círculos como en SDSS. Sirven para normalizar el largo de la barra por el tamaño de la galaxia.
@@ -458,6 +510,19 @@ cortes, a $\pm0.5\,a$ y $\pm0.75\,a$. Punteada: la barra medida. (c) El brillo a
 su pico, con la mitad del máximo (punteada) y el FWHM de cada uno; la franja es $\pm b$. A trazos, un PSF gaussiano de
 $1.4\as$, para comparar: esta barra está bien resuelta.}
 \label{fig:ancho}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures_barras/errores.pdf}
+\caption{Cómo se calcula el error del largo. (a, b) Banco de barras sintéticas: $\log_{10}$(medida$/R_{\rm true}$)
+frente a $x = R_{\rm true}/\mathrm{PSF}$ para $\aeven$ y $\aeps$ (gris; triángulos: fuera de escala). Líneas: la
+mediana de cada bin, el sesgo, que no se resta; franjas: $\pm\sigma_{\rm banco}$. Verticales: una galaxia real
+(TARGETID $-4597$) en $r$ (continua) y $z$ (a trazos), ubicada en $\hat x = 1.233\,\aeps/\mathrm{PSF}$, lee
+$\sigma_{\rm banco}$ de su bin; el rótulo da el error total de la ecuación~\eqref{eq:error}. Zona gris: $x < 2$, sin
+error (bit 128). (c) Repetibilidad: $\log_{10}(a_r/a_z)$ en las 448 de referencia, con la $\sigma_{\rm rep}$ por banda
+de cada largo.}
+\label{fig:errores}
 \end{figure}
 
 \section{Dónde funciona cada criterio, y por qué no hay uno global}\label{sec:donde}
@@ -492,7 +557,10 @@ no pasó los criterios fijados de antemano, y en galaxias reales siguió llegand
 calidad del largo. La diferencia entre $r$ y $z$ del largo es la misma en el tercio más coherente y en el más disperso
 (0.021 y 0.018\,dex).
 \end{itemize}
-Por eso el método usa un único criterio, el que nunca sale de la barra, y declara lo que es: una cota inferior.
+Por eso el método no elige galaxia por galaxia: da $\aeps$, el criterio que nunca sale de la barra, y declara lo que
+es, una cota inferior; y da $\aeven$, que llega más cerca del extremo (en el banco, a menos de 0.03\,dex de la regla
+sin PSF) pero que con anillos o brazos alineados puede pasarse (bit 64). Las dos reglas se aplican igual a todas las
+galaxias.
 
 \paragraph{Cuánto más allá termina la barra.} Los criterios que buscan el extremo (la inflexión de $A_2/A_0$, de
 $\ln I$ y de $\varphi_2$, y $R_b$) caen en mediana a 1.25, 1.28, 1.19 y 1.33 veces el largo del catálogo (banda $z$,
@@ -557,7 +625,7 @@ todas las galaxias.
 %======================================================================
 
 \section{Las columnas}\label{sec:catalogo}
-\code{scripts/measure\_bars.py} entrega directamente la tabla final: \textbf{una fila por galaxia y banda}, con 14
+\code{scripts/measure\_bars.py} entrega directamente la tabla final: \textbf{una fila por galaxia y banda}, con 16
 columnas.
 \begin{center}
 \small
@@ -568,8 +636,12 @@ Columna & Qué es \\
 \code{TARGETID}, \code{RA}, \code{DEC}, \code{Z} & identificador, posición [$^\circ$] y corrimiento al rojo, copiados de
 la lista de entrada \\
 \code{BAND} & banda: \code{r} o \code{z} \\
-\code{A\_OBS}, \code{A\_OBS\_ERR} & semilargo observado $a$ y su error, ecuación~\eqref{eq:error} [$''$] \\
-\code{B\_OBS}, \code{B\_OBS\_ERR} & semiancho observado $b$ y su error [$''$] \\
+\code{A\_EPS}, \code{A\_EPS\_ERR} & largo por elipticidad $\aeps$ (semieje, observado) y su error,
+ecuación~\eqref{eq:error} [$''$]; vacío sin barra (bit 16) o sin error (bit 128) \\
+\code{A\_EVEN}, \code{A\_EVEN\_ERR} & largo por modos pares $\aeven$ (semieje, observado) y su error,
+ecuación~\eqref{eq:error} [$''$] \\
+\code{B\_OBS}, \code{B\_OBS\_ERR} & semiancho observado $b$ y su error, la $\sigma$ del PSF [$''$]; sin error si no hay
+ancho o con bit 128 \\
 \code{PA\_BAR} & orientación de la barra [$^\circ$, del Norte hacia el Este] \\
 \code{PSF} & FWHM del PSF en esa imagen [$''$] \\
 \code{R50}, \code{R90} & radios Petrosianos de la galaxia [$''$] \\
@@ -577,40 +649,51 @@ la lista de entrada \\
 \bottomrule
 \end{tabularx}
 \end{center}
-``Observado'' quiere decir proyectado en el cielo y con el seeing incluido. El largo total es $L = 2\,$\code{A\_OBS} y
-el ancho $W = 2\,$\code{B\_OBS}; en kpc, con la ecuación~\eqref{eq:kpc}.
+``Observado'' quiere decir proyectado en el cielo y con el seeing incluido. El largo total es $L = 2\,$\code{A\_EPS} o
+$2\,$\code{A\_EVEN}, y el ancho $W = 2\,$\code{B\_OBS}; en kpc, con la ecuación~\eqref{eq:kpc}.
 
 \section{Las banderas}\label{sec:bits}
-\code{BAR\_BITS} es una suma de bits. Cada uno avisa de algo que conviene mirar; no invalida la medida. En las 448:
+\code{BAR\_BITS} es una suma de bits. Los bits 16 y 128 dicen que no hay largo o que no tiene error; los demás avisan
+de algo que conviene mirar y no invalidan la medida. En las 448 (la última columna es la comparación con Valeria, para
+$\aeps$ en $r$):
 \begin{center}
 \small
-\begin{tabular}{rlccc}
+\begin{tabular}{rp{7.2cm}ccc}
 \toprule
-Bit & Significado & $r$ & $z$ & a menos del 20\,\% de Valeria ($r$) \\
+Bit & Significado & $r$ & $z$ & a menos del 20\,\% de Valeria \\
 \midrule
-1 & la fase cortó el pico de $\varepsilon$ ($a = \rphi < \aeps$) & 54 & 40 & 80\,\% \\
+1 & la fase cortó el pico de $\varepsilon$ ($\aeps = \rphi < \aepsp$) & 54 & 39 & 80\,\% \\
 2 & más de un pico de $\varepsilon$ candidato dentro de la fase & 69 & 55 & 87\,\% \\
 4 & disco inclinado más de $70^\circ$ & 0 & 2 & -- \\
-8 & $|a_r/a_z - 1| > 0.15$: las bandas no coinciden & 38 & 38 & 55\,\% \\
-16 & ningún pico de $\varepsilon$ cumple los criterios: largo de respaldo & 4 & 7 & 2 de 4 \\
+8 & $|a_r/a_z - 1| > 0.15$: las bandas no coinciden & 34 & 34 & 59\,\% \\
+16 & ningún pico de $\varepsilon$ cumple los criterios: sin barra, largos vacíos & 4 & 7 & -- \\
+32 & el centro está a más de 1 FWHM de la posición DESI & 0 & 1 & -- \\
+64 & $\aeven > \max(\rphi, 2\aeps)$: $\aeven$ llegó a un anillo o brazo & 5 & 3 & -- \\
+128 & no resuelta, $\hat x = 1.233\,\aeps/\mathrm{PSF} < 2$: sin error & 2 & 0 & 1 de 2 \\
 \midrule
-0 & limpias & 302 & 323 & 93\,\% \\
+0 & limpias & 296 & 319 & 93\,\% \\
 \bottomrule
 \end{tabular}
 \end{center}
-El bit 8 es el más informativo: solo existe si se miden las dos bandas, y en esas galaxias el acuerdo cae a la mitad.
+El bit 8 es el más informativo: solo existe si se miden las dos bandas, y en esas galaxias el acuerdo cae a un 60\,\%.
+El bit 32 marca galaxias en que, en la mitad de los casos revisados, la fibra no está en el núcleo y la barra se mide
+alrededor de otro punto.
 Suelen tener dos estructuras alargadas (un bulbo o una lente alargada dentro de la barra, o brazos y anillo fuera) y
 cada banda elige una.
 
 \section{Cómo usarlo}\label{sec:uso}
 \begin{itemize}
+\item \textbf{Un largo:} \code{A\_EPS} o \code{A\_EVEN}, el mismo en toda la muestra. Sin el bit 16 (no hay barra) ni el
+128 (no resuelta); con \code{A\_EVEN}, también sin el 64.
 \item \textbf{Un valor por galaxia:} tomar \code{BAND == "z"}, la banda que mejor sigue a las estrellas viejas. No
 promediar con $r$ (sección~\ref{sec:no}).
 \item \textbf{Una muestra robusta:} además, \code{BAR\_BITS} sin el bit 8, es decir \code{(BAR\_BITS \& 8) == 0}.
 \item \textbf{El ancho:} comparar \code{2*B\_OBS} con \code{PSF}. Por debajo de $\sim$2.5 PSF el ancho está dominado por
 el seeing; sirve para comparar muestras con el mismo PSF, no como ancho físico.
 \item \textbf{Comparar muestras} (pares y control): a igual PSF y a igual masa, o con el largo normalizado por
-\code{R50} o \code{R90}.
+\code{R50} o \code{R90}. El error se propaga como cualquier otro: en kpc, el error relativo es el mismo; en un
+cociente, los errores relativos se suman en cuadratura. El sesgo y la diferencia entre definiciones no están en el
+error: se declaran como sistemática.
 \end{itemize}
 
 \section{Cómo correrlo}\label{sec:correr}
@@ -638,20 +721,22 @@ puntas y los bordes, y tomó el contorno de brillo que pasa por esas marcas. Es 
 definición del borde. Se midieron las 448 con el método sin cambios, en $r$ y $z$
 (figura~\ref{fig:validacion}).
 
-\paragraph{El largo.} Coincide: el cociente con Valeria tiene mediana 1.00 ($r$) y 0.98 ($z$), y queda a menos del
-20\,\% en el 88.6\,\% ($r$) y el 89.1\,\% ($z$) de las galaxias. Las que fallan son sobre todo cortas (8\,\%) más que
-largas (3\,\%). Sin banderas (302 en $r$, 323 en $z$), el acuerdo sube al 93\,\%. No depende del tamaño de la barra:
+\paragraph{El largo.} $\aeps$ coincide: el cociente con Valeria tiene mediana 1.00 ($r$) y 0.98 ($z$), y queda a menos
+del 20\,\% en el 88\,\% de las galaxias en las dos bandas. Las que fallan son sobre todo cortas (8\,\%) más que largas
+(3\,\%). Sin banderas (296 en $r$, 319 en $z$), el acuerdo sube al 93\,\%. $\aeven$ queda en mediana 1.06 ($r$) y
+1.02 ($z$) veces el de Valeria, a menos del 20\,\% en el 78\,\% y el 85\,\%: va más afuera, como se espera de una
+regla que busca el extremo. No depende del tamaño de la barra:
 entre las barras de menos de 4 PSF y las de más de 10, el acuerdo está entre 85 y 95\,\%.
 
 \paragraph{El ancho.} El nuestro es en mediana 0.4 veces el de Valeria. No es un error sino otra definición: Valeria
 mide el borde en el corte que pasa por el centro, donde el bulbo ensancha el contorno; nosotros, en la imagen sin luz
 redonda y lejos del centro. Con el semieje menor de la isofota del pico, que también pasa por el centro, el cociente con Valeria es 0.96 ($r$) y 0.95 ($z$).
 
-\paragraph{El error.} Para probarlo se usa la diferencia entre $r$ y $z$, que es la misma barra medida dos veces con
-imágenes y PSF distintos. $|a_r - a_z|$ queda dentro de $\sqrt{\sigma_r^2 + \sigma_z^2}$ en el 90\,\% de las galaxias
-y dentro del doble en el 96\,\% (figura~\ref{fig:validacion}c); para el ancho, en el 99\,\%. Si el error fuera
-gaussiano y exacto serían 68 y 95\,\%: es conservador. Parte de eso es que $r$ y $z$ no son independientes (la misma
-galaxia, el mismo método), así que su diferencia subestima el error real.
+\paragraph{El error.} El error del largo se valida en el banco (sección~\ref{sec:error}). Como control, la diferencia
+entre $r$ y $z$ de $\aeps$ queda dentro de $\sqrt{\sigma_r^2 + \sigma_z^2}$ en el 82\,\% de las galaxias y dentro del
+doble en el 92\,\% (figura~\ref{fig:validacion}c), frente a 68 y 95\,\% si el error fuera gaussiano y exacto. No es una
+prueba independiente: $\sigma_{\rm rep}$ sale de esa misma diferencia, y $r$ y $z$ no son independientes (la misma
+galaxia, el mismo método).
 
 \begin{figure}[t]
 \centering
@@ -689,13 +774,15 @@ $\varepsilon$ (91--92\,\%).
 \item \textbf{Barras chicas.} Con un PSF de $1.2$--$1.5\as$, una barra de $2$--$3\as$ está a pocos PSF: el largo se
 mide, pero el ancho no está resuelto. En la muestra de Valeria es raro; en una muestra general de DESI ($z \sim 0.06$)
 es común.
-\item \textbf{El seeing también afecta al largo} en barras chicas; falta medir cuánto, degradando galaxias bien
-resueltas.
+\item \textbf{El seeing también afecta al largo} en barras chicas. El banco lo mide: el sesgo $\mu(x)$ de cada regla
+(sección~\ref{sec:error}) crece hacia $x = 2$, y por debajo la mitad de las barras sintéticas fallan, por eso no se da
+error ahí (bit 128). El banco es solo de la banda $r$.
 \item \textbf{$a_{\min}$ fijo en $2\as$}, pensado para un PSF de $1.3\as$; en el norte el PSF llega a $2.4\as$.
 \item \textbf{Máscaras.} Las estrellas sobre la galaxia no se enmascaran; la mediana y el recorte a $3\sigma$ de las
 isofotas las atenúan.
-\item \textbf{Sin borde nítido.} El largo es una definición: este método da el radio donde las isofotas son más
-alargadas, una cota inferior del extremo de la barra (sección~\ref{sec:barra}). Los criterios que buscan el extremo
+\item \textbf{Sin borde nítido.} El largo es una definición: $\aeps$ es el radio donde las isofotas son más
+alargadas, una cota inferior del extremo de la barra (sección~\ref{sec:barra}), y $\aeven$ otra regla; su diferencia
+(0.05\,dex) es una sistemática que no está en el error. Los criterios que buscan el extremo
 caen en mediana 1.2--1.3 veces más afuera (sección~\ref{sec:donde}).
 \end{itemize}
 
@@ -706,6 +793,7 @@ Aguerri, J. A. L., et al. 2000, A\&A (verificar autores, volumen y página en AD
 Aguerri, J. A. L., Méndez-Abreu, J., \& Corsini, E. M. 2009, A\&A, 495, 491.\\
 Aguerri, J. A. L., Cuomo, V., Rojas-Roncero, A., \& Morelli, L. 2023, A\&A, 679, A5.\\
 Alonso, S., Vera-Rueda, M., Coldwell, G., Duplancic, F., \& Mesa, V. 2024, arXiv:2409.00194.\\
+Cuomo, V., et al. 2019, A\&A, arXiv:1909.01023 (verificar autores, volumen y página en ADS).\\
 Cuomo, V., Aguerri, J. A. L., Morelli, L., Choque-Challapa, N., \& Zarattini, S. 2025, arXiv:2509.23460.\\
 Erwin, P. 2005, MNRAS, 364, 283.\\
 Gadotti, D. A. 2008, MNRAS, 384, 420.\\
